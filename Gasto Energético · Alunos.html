@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gasto Energético · Alunos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=DM+Mono:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #181c27; --surface2: #1e2335; --border: #2a2f45;
+    --accent: #475569; --accent2: #334155; --green: #22c55e; --blue: #3b82f6; --purple: #a855f7;
+    --red: #ef4444; --yellow: #eab308;
+    --text: #f1f5f9; --muted: #64748b; --label: #94a3b8;
+    --radius: 14px; --radius-sm: 8px;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
+
+  /* HEADER */
+  header { text-align: center; padding: 24px 16px 18px; max-width: 1100px; margin: 0 auto 18px; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: .15em; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; }
+  header h1 { font-size: clamp(20px,4vw,36px); font-weight: 900; letter-spacing: -.03em; }
+  header h1 span { color: var(--accent); }
+  header p { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+  /* MAIN GRID */
+  .main-grid { display: grid; grid-template-columns: 270px 1fr; gap: 16px; max-width: 1100px; margin: 0 auto; align-items: start; }
+  @media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+
+  .card-title { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card-title::before { content:''; width:3px; height:13px; background:var(--accent); border-radius:2px; flex-shrink:0; }
+
+  /* SIDEBAR */
+  .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .search-row input { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-family:'Inter',sans-serif; font-size:13px; padding:9px 12px; outline:none; transition:border-color .2s; }
+  .search-row input:focus { border-color: var(--accent); }
+  .search-row input::placeholder { color: var(--muted); }
+  .btn-add { background:var(--accent); border:none; border-radius:var(--radius-sm); color:#fff; font-size:18px; font-weight:700; width:38px; height:38px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:opacity .2s; }
+  .btn-add:hover { opacity: .85; }
+
+  .aluno-list { display:flex; flex-direction:column; gap:6px; max-height:400px; overflow-y:auto; }
+  .aluno-list::-webkit-scrollbar { width:4px; }
+  .aluno-list::-webkit-scrollbar-thumb { background:var(--border); border-radius:99px; }
+  .aluno-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface2); cursor:pointer; transition:all .15s; }
+  .aluno-item:hover { border-color: var(--accent); }
+  .aluno-item.selected { border-color:var(--accent); background:rgba(71,85,105,.1); }
+  .aluno-avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:#fff; flex-shrink:0; text-transform:uppercase; }
+  .aluno-info { flex:1; min-width:0; }
+  .aluno-nome { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .aluno-sub { font-size:10px; color:var(--muted); margin-top:1px; }
+  .btn-del { background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px; padding:4px; border-radius:4px; opacity:0; transition:all .15s; flex-shrink:0; }
+  .aluno-item:hover .btn-del { opacity:1; }
+  .btn-del:hover { color:var(--red); background:rgba(239,68,68,.1); }
+  .empty-list { text-align:center; padding:24px 8px; color:var(--muted); font-size:12px; }
+  .empty-list .icon { font-size:28px; margin-bottom:6px; }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); backdrop-filter:blur(4px); z-index:100; display:flex; align-items:center; justify-content:center; padding:16px; opacity:0; pointer-events:none; transition:opacity .2s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; width:100%; max-width:400px; transform:translateY(16px); transition:transform .2s; }
+  .modal-overlay.open .modal { transform:translateY(0); }
+  .modal h3 { font-size:16px; font-weight:700; margin-bottom:18px; }
+  .modal h3 span { color:var(--accent); }
+  .modal-field { margin-bottom:14px; }
+  .modal-field label { display:block; font-size:12px; color:var(--label); margin-bottom:6px; font-weight:500; }
+  .modal-field input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-family:'Inter',sans-serif; font-size:15px; padding:10px 14px; outline:none; transition:border-color .2s; }
+  .modal-field input:focus { border-color:var(--accent); }
+  .modal-field input::placeholder { color:var(--muted); font-size:13px; }
+  .modal-btns { display:flex; gap:8px; margin-top:20px; }
+  .btn-primary { flex:1; padding:12px; background:var(--accent); border:none; border-radius:var(--radius-sm); color:#fff; font-size:14px; font-weight:700; cursor:pointer; transition:opacity .2s; }
+  .btn-primary:hover { opacity:.85; }
+  .btn-cancel { padding:12px 18px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--muted); font-size:14px; font-weight:600; cursor:pointer; transition:all .2s; }
+  .btn-cancel:hover { border-color:var(--muted); color:var(--text); }
+
+  /* CONTENT */
+  .content { display:flex; flex-direction:column; gap:14px; }
+
+  /* TABS */
+  .tabs { display:flex; gap:4px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:4px; }
+  .tab-btn { flex:1; padding:9px 12px; border:none; border-radius:6px; background:transparent; color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .tab-btn.active { background:var(--surface); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.3); }
+  .tab-btn:hover:not(.active) { color:var(--label); }
+
+  /* STUDENT HEADER */
+  .student-header { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; display:flex; align-items:center; gap:14px; }
+  .student-avatar-lg { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; color:#fff; text-transform:uppercase; flex-shrink:0; }
+  .student-name { font-size:18px; font-weight:800; letter-spacing:-.02em; }
+  .student-date { font-size:11px; color:var(--muted); margin-top:2px; }
+  .student-badge { margin-left:auto; padding:5px 12px; border-radius:99px; font-size:11px; font-weight:700; flex-shrink:0; }
+
+  /* FORM INPUTS */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:500px) { .form-grid { grid-template-columns:1fr; } }
+  label.flabel { display:block; font-size:11px; color:var(--label); margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+  input[type="number"] { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-family:'DM Mono',monospace; font-size:16px; font-weight:500; padding:11px 14px; outline:none; transition:border-color .2s; -webkit-appearance:none; }
+  input[type="number"]:focus { border-color:var(--accent); }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; }
+
+  /* TOGGLE */
+  .toggle-group { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .toggle-btn { padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface2); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .toggle-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  /* ATIVIDADE */
+  .activity-list { display:flex; flex-direction:column; gap:5px; }
+  .activity-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface2); cursor:pointer; transition:all .15s; }
+  .activity-item.active { border-color:var(--accent); background:rgba(71,85,105,.1); }
+  .activity-item .dot { width:9px; height:9px; border-radius:50%; border:2px solid var(--muted); flex-shrink:0; transition:all .15s; }
+  .activity-item.active .dot { background:var(--accent); border-color:var(--accent); }
+  .act-label { font-size:12px; font-weight:600; flex:1; }
+  .act-sub { font-size:10px; color:var(--muted); }
+  .act-mult { font-family:'DM Mono',monospace; font-size:11px; color:var(--accent); font-weight:500; }
+
+  /* OBJETIVO */
+  .obj-group { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .obj-btn { padding:10px 6px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface2); color:var(--muted); font-size:11px; font-weight:700; cursor:pointer; transition:all .2s; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .obj-btn .obj-icon { font-size:18px; }
+  .obj-btn.active-ema { background:rgba(59,130,246,.15); border-color:var(--blue); color:var(--blue); }
+  .obj-btn.active-man { background:rgba(34,197,94,.15); border-color:var(--green); color:var(--green); }
+  .obj-btn.active-gan { background:rgba(71,85,105,.15); border-color:var(--accent); color:var(--accent); }
+
+  /* RESULTS */
+  .result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  @media (max-width:500px) { .result-grid { grid-template-columns:1fr; } }
+  .metric { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; text-align:center; }
+  .metric-label { font-size:10px; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:.05em; }
+  .metric-value { font-family:'DM Mono',monospace; font-size:clamp(18px,3.5vw,26px); font-weight:700; }
+  .metric-unit { font-size:10px; color:var(--muted); margin-top:2px; }
+  .macro-bars { display:flex; flex-direction:column; gap:9px; }
+  .macro-row { display:flex; align-items:center; gap:10px; }
+  .macro-name { font-size:11px; font-weight:700; width:80px; flex-shrink:0; text-transform:uppercase; letter-spacing:.04em; }
+  .macro-bar-bg { flex:1; height:7px; background:var(--border); border-radius:99px; overflow:hidden; }
+  .macro-bar-fill { height:100%; border-radius:99px; transition:width .5s ease; }
+  .macro-bar-fill.prot { background:var(--accent); }
+  .macro-bar-fill.carb { background:var(--blue); }
+  .macro-bar-fill.gord { background:var(--purple); }
+  .macro-val { font-family:'DM Mono',monospace; font-size:12px; font-weight:500; width:64px; text-align:right; flex-shrink:0; }
+  .macro-pct { color:var(--muted); font-size:10px; }
+  .formula-box { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); line-height:1.8; }
+  .formula-box span { color:var(--accent); }
+  .empty { text-align:center; padding:40px 16px; color:var(--muted); font-size:13px; }
+  .empty .big { font-size:40px; margin-bottom:10px; }
+
+  /* SALVAR BTN */
+  .btn-salvar { width:100%; padding:13px; background:var(--accent); border:none; border-radius:var(--radius-sm); color:#fff; font-size:14px; font-weight:700; cursor:pointer; transition:opacity .2s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn-salvar:hover { opacity:.85; }
+
+  /* NO STUDENT */
+  .no-student { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:60px 24px; text-align:center; color:var(--muted); }
+  .no-student .icon { font-size:48px; margin-bottom:14px; }
+  .no-student h3 { font-size:16px; font-weight:700; color:var(--text); margin-bottom:6px; }
+  .no-student p { font-size:13px; }
+
+  /* ─── PLANEJADOR DE DIETA ─── */
+  .diet-section { display:flex; flex-direction:column; gap:14px; }
+
+  /* alimentos */
+  .alimento-row { display:flex; gap:8px; align-items:center; padding:10px 14px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); transition:border-color .15s; }
+  .alimento-row:hover { border-color:var(--border); }
+  .alimento-row .al-nome { flex:2; font-size:13px; font-weight:600; }
+  .alimento-row .al-kcal { font-family:'DM Mono',monospace; font-size:12px; color:var(--accent); width:70px; text-align:right; flex-shrink:0; }
+  .alimento-row .al-macro { font-size:10px; color:var(--muted); flex:1; }
+  .alimento-row .al-actions { display:flex; gap:2px; flex-shrink:0; }
+  .btn-remove-al { background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:2px 6px; border-radius:4px; transition:all .15s; flex-shrink:0; }
+  .btn-remove-al:hover { color:var(--red); background:rgba(239,68,68,.1); }
+  .btn-edit-al { background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px; padding:2px 6px; border-radius:4px; transition:all .15s; flex-shrink:0; }
+  .btn-edit-al:hover { color:var(--accent); background:rgba(71,85,105,.15); }
+
+  /* pendentes (rascunho da refeição, ainda não salvos) */
+  .alimento-row.pendente { border-color:var(--accent); border-style:dashed; background:rgba(71,85,105,.08); }
+  .pendente-tag { font-size:9px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; background:rgba(71,85,105,.18); padding:2px 6px; border-radius:4px; flex-shrink:0; }
+  .pendentes-aviso { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0; padding:8px 12px; background:rgba(71,85,105,.1); border:1px dashed var(--accent); border-radius:var(--radius-sm); font-size:11px; color:var(--label); }
+  .btn-salvar-refeicao { background:var(--accent); border:none; border-radius:var(--radius-sm); color:#fff; font-size:12px; font-weight:700; padding:8px 14px; cursor:pointer; flex-shrink:0; transition:opacity .2s; }
+  .btn-salvar-refeicao:hover { opacity:.85; }
+
+  /* add alimento - busca */
+  .add-alimento-wrap { position:relative; }
+  .busca-alimento-row { display:flex; gap:8px; }
+  .busca-alimento-input { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-family:'Inter',sans-serif; font-size:13px; padding:9px 12px; outline:none; transition:border-color .2s; }
+  .busca-alimento-input:focus { border-color:var(--accent); }
+  .busca-alimento-input::placeholder { color:var(--muted); font-size:12px; }
+
+  .autocomplete-list { position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--surface2); border:1px solid var(--accent); border-radius:var(--radius-sm); max-height:260px; overflow-y:auto; z-index:50; box-shadow:0 8px 24px rgba(0,0,0,.4); display:none; }
+  .autocomplete-list.show { display:block; }
+  .autocomplete-item { padding:9px 12px; cursor:pointer; transition:background .1s; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .autocomplete-item:last-child { border-bottom:none; }
+  .autocomplete-item:hover, .autocomplete-item.hl { background:rgba(71,85,105,.15); }
+  .ac-nome { font-size:13px; font-weight:600; }
+  .ac-cat { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; flex-shrink:0; }
+  .autocomplete-empty { padding:14px; text-align:center; color:var(--muted); font-size:12px; }
+
+  .selecionado-box { margin-top:10px; padding:12px; background:var(--surface2); border:1px solid var(--accent); border-radius:var(--radius-sm); display:none; }
+  .selecionado-box.show { display:block; }
+  .sel-nome-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sel-nome { font-size:13px; font-weight:700; color:var(--accent); }
+  .sel-base { font-size:10px; color:var(--muted); }
+  .qty-unit-row { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:end; }
+  .qty-unit-row input[type=number] { padding:9px 12px; font-size:14px; }
+  .unit-select { display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:3px; }
+  .unit-btn { padding:7px 10px; border:none; background:transparent; color:var(--muted); font-size:11px; font-weight:700; border-radius:6px; cursor:pointer; transition:all .15s; }
+  .unit-btn.active { background:var(--accent); color:#fff; }
+  .unit-btn:disabled { opacity:.25; cursor:not-allowed; }
+  .preview-macro { margin-top:10px; padding:8px 10px; background:var(--surface); border-radius:var(--radius-sm); font-family:'DM Mono',monospace; font-size:11px; color:var(--label); display:flex; gap:12px; flex-wrap:wrap; }
+  .preview-macro b { color:var(--accent); }
+
+  .btn-add-al { background:var(--accent); border:none; border-radius:var(--radius-sm); color:#fff; font-size:13px; font-weight:700; padding:10px 14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; flex-shrink:0; transition:opacity .2s; width:100%; margin-top:10px; }
+  .btn-add-al:hover { opacity:.85; }
+
+  /* deficit gauge */
+  .deficit-card { background:var(--surface); border:2px solid var(--border); border-radius:var(--radius); padding:20px; text-align:center; transition:border-color .4s; }
+
+  /* fase e estratégia */
+  .fase-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; }
+  .fase-header { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .fase-tag { font-family:'DM Mono',monospace; font-size:10px; font-weight:700; letter-spacing:.1em; padding:5px 12px; border-radius:99px; flex-shrink:0; }
+  .fase-nome { font-size:17px; font-weight:800; letter-spacing:-.02em; }
+  .fase-estrategia { font-size:13px; color:var(--label); line-height:1.5; }
+  .fase-objetivo-row { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .fase-objetivo-row b { color:var(--text); }
+  .fase-alerta { margin-top:12px; padding:10px 12px; background:rgba(239,68,68,.1); border:1px solid var(--red); border-radius:var(--radius-sm); font-size:12px; color:#fca5a5; line-height:1.5; display:flex; gap:8px; align-items:flex-start; }
+  .fase-alerta .icon { flex-shrink:0; }
+
+  .deficit-number { font-family:'DM Mono',monospace; font-size:clamp(36px,8vw,56px); font-weight:900; letter-spacing:-.03em; transition:color .4s; }
+  .deficit-label { font-size:12px; color:var(--muted); margin-top:4px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; }
+  .deficit-verdict { margin-top:12px; padding:10px 20px; border-radius:99px; font-size:14px; font-weight:700; display:inline-block; transition:all .4s; }
+  .verdict-perda   { background:rgba(59,130,246,.15);  color:var(--blue);   border:1px solid var(--blue); }
+  .verdict-neutro  { background:rgba(34,197,94,.15);   color:var(--green);  border:1px solid var(--green); }
+  .verdict-ganho   { background:rgba(71,85,105,.15);  color:var(--accent); border:1px solid var(--accent); }
+  .verdict-alerta  { background:rgba(239,68,68,.15);   color:var(--red);    border:1px solid var(--red); }
+
+  /* barra progresso calórico */
+  .caloric-bar-wrap { margin-top:14px; }
+  .caloric-bar-labels { display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-bottom:5px; font-family:'DM Mono',monospace; }
+  .caloric-bar-bg { width:100%; height:12px; background:var(--border); border-radius:99px; overflow:hidden; position:relative; }
+  .caloric-bar-fill { height:100%; border-radius:99px; transition:width .5s ease, background .4s; min-width:4px; }
+  .caloric-bar-marker { position:absolute; top:0; height:100%; width:3px; background:rgba(255,255,255,.5); border-radius:99px; transition:left .4s; }
+
+  /* totais dieta */
+  .diet-totals { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  @media (max-width:500px) { .diet-totals { grid-template-columns:1fr 1fr; } }
+  .diet-total-item { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px; text-align:center; }
+  .diet-total-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+  .diet-total-value { font-family:'DM Mono',monospace; font-size:18px; font-weight:700; }
+
+  /* projeção */
+  .proj-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:500px) { .proj-grid { grid-template-columns:1fr; } }
+  .proj-item { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; text-align:center; }
+  .proj-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; }
+  .proj-value { font-family:'DM Mono',monospace; font-size:20px; font-weight:700; }
+  .proj-sub { font-size:10px; color:var(--muted); margin-top:3px; }
+
+  /* refeições accordion */
+  .refeicao-header { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; transition:border-color .15s; user-select:none; }
+  .refeicao-header:hover { border-color:var(--accent); }
+  .refeicao-title { font-size:13px; font-weight:700; flex:1; }
+  .refeicao-kcal { font-family:'DM Mono',monospace; font-size:12px; color:var(--accent); }
+  .refeicao-chevron { color:var(--muted); font-size:12px; transition:transform .2s; }
+  .btn-add-alimento-header { background:rgba(71,85,105,.18); border:1px solid var(--accent); border-radius:99px; color:var(--text); font-size:11px; font-weight:700; padding:6px 12px; cursor:pointer; flex-shrink:0; transition:all .15s; white-space:nowrap; }
+  .btn-add-alimento-header:hover { background:var(--accent); color:#fff; }
+  .refeicao-body { display:none; padding:10px 0 0; }
+  .refeicao-body.open { display:block; }
+
+  /* cabeçalho refeições + filtros de categoria */
+  .refeicoes-header-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .refeicoes-header-row .card-title { margin:0; }
+  .btn-add-refeicao { background:var(--accent); border:none; border-radius:var(--radius-sm); color:#fff; font-size:12px; font-weight:700; padding:9px 16px; cursor:pointer; display:flex; align-items:center; gap:6px; flex-shrink:0; transition:opacity .2s; }
+  .btn-add-refeicao:hover { opacity:.85; }
+
+  .cat-filtros { display:flex; gap:6px; overflow-x:auto; padding:12px 0 2px; margin-top:6px; }
+  .cat-filtros::-webkit-scrollbar { height:4px; }
+  .cat-filtro-btn { flex-shrink:0; display:flex; align-items:center; gap:6px; padding:8px 14px; border-radius:99px; background:var(--surface2); border:1px solid var(--border); color:var(--label); font-size:12px; font-weight:600; cursor:pointer; transition:all .15s; white-space:nowrap; }
+  .cat-filtro-btn:hover { border-color:var(--accent); }
+  .cat-filtro-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  .cat-badge { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:2px 7px; border-radius:99px; flex-shrink:0; background:var(--surface); color:var(--muted); border:1px solid var(--border); }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--green); color:#fff; padding:12px 24px; border-radius:99px; font-size:13px; font-weight:600; transition:transform .3s; z-index:200; white-space:nowrap; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+
+  footer { text-align:center; margin-top:32px; font-size:11px; color:var(--muted); padding-bottom:24px; }
+
+  .divider { border:none; border-top:1px solid var(--border); margin:4px 0; }
+
+  /* ─── MEDIDAS / ADIPÔMETRO ─── */
+  .dobras-guia-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  @media (max-width:900px) { .dobras-guia-grid { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:650px) { .dobras-guia-grid { grid-template-columns:repeat(2,1fr); } }
+
+  .dobra-guia-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px; display:flex; flex-direction:column; align-items:center; gap:6px; transition:border-color .15s; }
+  .dobra-guia-card svg { width:100%; max-width:120px; height:auto; }
+  .dobra-guia-num { font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#fff; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .dobra-guia-title { display:flex; align-items:center; gap:6px; }
+  .dobra-guia-label { font-size:11px; font-weight:700; color:var(--text); }
+  .dobra-guia-desc { font-size:10px; color:var(--muted); text-align:center; line-height:1.4; }
+
+  .dobra-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:500px) { .dobra-grid { grid-template-columns:1fr; } }
+  .dobra-field label { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--label); margin-bottom:6px; font-weight:600; }
+  .dobra-field .dobra-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .dobra-field input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-family:'DM Mono',monospace; font-size:15px; padding:9px 12px; outline:none; transition:border-color .2s; }
+  .dobra-field input:focus { border-color:var(--accent); }
+
+  .bf-result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+  @media (max-width:500px) { .bf-result-grid { grid-template-columns:1fr; } }
+  .bf-classif { margin-top:14px; padding:10px 14px; border-radius:var(--radius-sm); font-size:12px; text-align:center; font-weight:700; }
+
+  .imc-bar-wrap { margin-top:10px; }
+  .imc-bar-bg { width:100%; height:10px; background:var(--border); border-radius:99px; overflow:hidden; position:relative; display:flex; }
+  .imc-bar-seg { height:100%; }
+  .imc-bar-marker { position:absolute; top:-3px; width:3px; height:16px; background:#fff; border-radius:2px; transform:translateX(-50%); }
+  .imc-bar-labels { display:flex; justify-content:space-between; font-size:9px; color:var(--muted); margin-top:4px; font-family:'DM Mono',monospace; }
+
+  .historico-medidas { margin-top:14px; }
+  .hist-row { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:6px; font-size:12px; }
+  .hist-data { color:var(--muted); font-family:'DM Mono',monospace; font-size:11px; }
+  .hist-vals { display:flex; gap:14px; font-family:'DM Mono',monospace; }
+  .hist-vals b { color:var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Gestão de Alunos</div>
+  <h1>Gasto <span>Energético</span> & Dieta</h1>
+  <p>Calcule o gasto calórico e monte a dieta de cada aluno com análise de déficit.</p>
+</header>
+
+<div class="main-grid">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="card">
+      <div class="card-title">Alunos Cadastrados</div>
+      <div class="search-row">
+        <input type="text" id="search-input" placeholder="Buscar aluno..." oninput="renderAlunos()" autocomplete="off">
+        <button class="btn-add" onclick="abrirModal()" title="Novo aluno">+</button>
+      </div>
+      <div class="aluno-list" id="aluno-list">
+        <div class="empty-list"><div class="icon">👤</div>Nenhum aluno ainda.<br>Clique em + para adicionar.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="content-area">
+    <div class="no-student">
+      <div class="icon">🏋️</div>
+      <h3>Selecione um aluno</h3>
+      <p>Escolha um aluno na lista ou adicione um novo para começar.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="fecharModalFora(event)">
+  <div class="modal">
+    <h3>Novo <span>Aluno</span></h3>
+    <div class="modal-field">
+      <label>Nome completo</label>
+      <input type="text" id="novo-nome" placeholder="Ex: João Silva" autocomplete="off" onkeydown="if(event.key==='Enter')confirmarAluno()">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="fecharModal()">Cancelar</button>
+      <button class="btn-primary" onclick="confirmarAluno()">✓ Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOVA REFEIÇÃO -->
+<div class="modal-overlay" id="modal-refeicao-overlay" onclick="fecharModalRefeicaoFora(event)">
+  <div class="modal">
+    <h3>Nova <span>Refeição</span></h3>
+    <div class="modal-field">
+      <label>Nome da refeição</label>
+      <input type="text" id="nova-refeicao-nome" placeholder="Ex: Lanche da tarde 2" autocomplete="off" onkeydown="if(event.key==='Enter')confirmarRefeicao()">
+    </div>
+    <div class="modal-field">
+      <label>Categoria</label>
+      <div class="unit-select" style="flex-wrap:wrap;width:100%;gap:6px" id="nova-refeicao-cat-select"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="fecharModalRefeicao()">Cancelar</button>
+      <button class="btn-primary" onclick="confirmarRefeicao()">✓ Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<footer>Dados salvos localmente no seu dispositivo</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// ESTADO GLOBAL
+// ═══════════════════════════════════════════════════════════
+const ATIVIDADES = [
+  { id:'sed', label:'Sedentário',          sub:'Pouco ou nenhum exercício', mult:1.2   },
+  { id:'lev', label:'Levemente ativo',     sub:'1–3 dias/semana',           mult:1.375 },
+  { id:'mod', label:'Moderadamente ativo', sub:'3–5 dias/semana',           mult:1.55  },
+  { id:'ato', label:'Muito ativo',         sub:'6–7 dias/semana',           mult:1.725 },
+  { id:'ext', label:'Extremamente ativo',  sub:'Pesado + trabalho físico',  mult:1.9   },
+];
+
+const REFEICOES_PADRAO = ['Café da manhã','Lanche da manhã','Almoço','Lanche da tarde','Jantar','Ceia'];
+
+const CATEGORIAS_REFEICAO = [
+  { id:'cafe',      label:'Café da Manhã', emoji:'🥐' },
+  { id:'almoco',    label:'Almoço',        emoji:'🍚' },
+  { id:'lanche',    label:'Lanche',        emoji:'🍎' },
+  { id:'jantar',    label:'Jantar',        emoji:'🌙' },
+  { id:'pretreino', label:'Pré-Treino',    emoji:'⚡' },
+  { id:'postreino', label:'Pós-Treino',    emoji:'🥤' },
+  { id:'outros',    label:'Outros',        emoji:'🍴' },
+];
+function catInfo(catId) { return CATEGORIAS_REFEICAO.find(c=>c.id===catId) || CATEGORIAS_REFEICAO[CATEGORIAS_REFEICAO.length-1]; }
+
+const CATEGORIA_PADRAO_POR_NOME = {
+  'Café da manhã':'cafe', 'Lanche da manhã':'lanche', 'Almoço':'almoco',
+  'Lanche da tarde':'lanche', 'Jantar':'jantar', 'Ceia':'outros'
+};
+function refeicoesPadraoComCategoria() {
+  return REFEICOES_PADRAO.map(r=>({ nome:r, categoria:CATEGORIA_PADRAO_POR_NOME[r]||'outros', alimentos:[] }));
+}
+
+// Base de alimentos: kcal/prot/carb/gord por 100(g ou ml), ou por 1 unidade quando un==='un'
+const BASE_ALIMENTOS = [{"nome": "Peito de frango cozido", "cat": "Proteína", "un": "g", "kcal": 159, "prot": 32.0, "carb": 0, "gord": 3.0, "fibra": 0}, {"nome": "Peito de frango grelhado", "cat": "Proteína", "un": "g", "kcal": 165, "prot": 31.0, "carb": 0, "gord": 3.6, "fibra": 0}, {"nome": "Peito de frango cru", "cat": "Proteína", "un": "g", "kcal": 119, "prot": 23.1, "carb": 0, "gord": 1.5, "fibra": 0}, {"nome": "Coxa de frango com pele", "cat": "Proteína", "un": "g", "kcal": 215, "prot": 18.6, "carb": 0, "gord": 15.0, "fibra": 0}, {"nome": "Frango desfiado", "cat": "Proteína", "un": "g", "kcal": 165, "prot": 28.0, "carb": 0, "gord": 5.0, "fibra": 0}, {"nome": "Carne moída magra cozida", "cat": "Proteína", "un": "g", "kcal": 217, "prot": 26.0, "carb": 0, "gord": 11.8, "fibra": 0}, {"nome": "Picanha grelhada", "cat": "Proteína", "un": "g", "kcal": 289, "prot": 25.0, "carb": 0, "gord": 21.0, "fibra": 0}, {"nome": "Filé mignon grelhado", "cat": "Proteína", "un": "g", "kcal": 175, "prot": 22.0, "carb": 0, "gord": 9.3, "fibra": 0}, {"nome": "Alcatra grelhada", "cat": "Proteína", "un": "g", "kcal": 163, "prot": 26.0, "carb": 0, "gord": 6.0, "fibra": 0}, {"nome": "Patinho moído cozido", "cat": "Proteína", "un": "g", "kcal": 173, "prot": 28.0, "carb": 0, "gord": 6.5, "fibra": 0}, {"nome": "Contrafilé grelhado", "cat": "Proteína", "un": "g", "kcal": 219, "prot": 25.0, "carb": 0, "gord": 13.0, "fibra": 0}, {"nome": "Costela bovina assada", "cat": "Proteína", "un": "g", "kcal": 330, "prot": 23.0, "carb": 0, "gord": 26.0, "fibra": 0}, {"nome": "Carne de porco lombo grelhado", "cat": "Proteína", "un": "g", "kcal": 210, "prot": 28.0, "carb": 0, "gord": 10.0, "fibra": 0}, {"nome": "Bacon frito", "cat": "Proteína", "un": "g", "kcal": 541, "prot": 37.0, "carb": 1.4, "gord": 42.0, "fibra": 0}, {"nome": "Linguiça de porco grelhada", "cat": "Proteína", "un": "g", "kcal": 296, "prot": 16.0, "carb": 1.5, "gord": 25.0, "fibra": 0}, {"nome": "Presunto", "cat": "Proteína", "un": "g", "kcal": 145, "prot": 18.0, "carb": 1.5, "gord": 7.0, "fibra": 0}, {"nome": "Peito de peru", "cat": "Proteína", "un": "g", "kcal": 104, "prot": 21.0, "carb": 1.0, "gord": 1.7, "fibra": 0}, {"nome": "Tilápia grelhada", "cat": "Proteína", "un": "g", "kcal": 128, "prot": 26.2, "carb": 0, "gord": 2.7, "fibra": 0}, {"nome": "Tilápia crua", "cat": "Proteína", "un": "g", "kcal": 96, "prot": 20.1, "carb": 0, "gord": 1.7, "fibra": 0}, {"nome": "Salmão grelhado", "cat": "Proteína", "un": "g", "kcal": 208, "prot": 22.0, "carb": 0, "gord": 13.0, "fibra": 0}, {"nome": "Atum em água (lata)", "cat": "Proteína", "un": "g", "kcal": 116, "prot": 26.0, "carb": 0, "gord": 0.8, "fibra": 0}, {"nome": "Atum fresco grelhado", "cat": "Proteína", "un": "g", "kcal": 144, "prot": 23.3, "carb": 0, "gord": 4.9, "fibra": 0}, {"nome": "Sardinha em lata (óleo)", "cat": "Proteína", "un": "g", "kcal": 208, "prot": 24.6, "carb": 0, "gord": 11.5, "fibra": 0}, {"nome": "Camarão cozido", "cat": "Proteína", "un": "g", "kcal": 99, "prot": 24.0, "carb": 0.2, "gord": 0.3, "fibra": 0}, {"nome": "Bacalhau cozido", "cat": "Proteína", "un": "g", "kcal": 105, "prot": 23.0, "carb": 0, "gord": 0.9, "fibra": 0}, {"nome": "Merluza grelhada", "cat": "Proteína", "un": "g", "kcal": 90, "prot": 18.0, "carb": 0, "gord": 1.3, "fibra": 0}, {"nome": "Ovo inteiro", "cat": "Proteína", "un": "un", "kcal": 72, "prot": 6.5, "carb": 0.6, "gord": 5.0, "fibra": 0}, {"nome": "Clara de ovo", "cat": "Proteína", "un": "un", "kcal": 17, "prot": 3.6, "carb": 0.2, "gord": 0.1, "fibra": 0}, {"nome": "Gema de ovo", "cat": "Proteína", "un": "un", "kcal": 55, "prot": 2.7, "carb": 0.6, "gord": 4.5, "fibra": 0}, {"nome": "Ovo de codorna", "cat": "Proteína", "un": "un", "kcal": 14, "prot": 1.2, "carb": 0.1, "gord": 1.0, "fibra": 0}, {"nome": "Whey Protein concentrado", "cat": "Proteína", "un": "g", "kcal": 380, "prot": 80.0, "carb": 7.0, "gord": 6.0, "fibra": 0}, {"nome": "Whey Protein isolado", "cat": "Proteína", "un": "g", "kcal": 370, "prot": 90.0, "carb": 2.0, "gord": 1.0, "fibra": 0}, {"nome": "Albumina", "cat": "Proteína", "un": "g", "kcal": 370, "prot": 84.0, "carb": 4.0, "gord": 0, "fibra": 0}, {"nome": "Arroz branco cozido", "cat": "Carboidrato", "un": "g", "kcal": 130, "prot": 2.7, "carb": 28.1, "gord": 0.3, "fibra": 0}, {"nome": "Arroz integral cozido", "cat": "Carboidrato", "un": "g", "kcal": 123, "prot": 2.6, "carb": 25.8, "gord": 1.0, "fibra": 2.7}, {"nome": "Arroz parboilizado cozido", "cat": "Carboidrato", "un": "g", "kcal": 120, "prot": 2.5, "carb": 26.0, "gord": 0.2, "fibra": 0}, {"nome": "Batata inglesa cozida", "cat": "Carboidrato", "un": "g", "kcal": 78, "prot": 2.0, "carb": 17.6, "gord": 0.2, "fibra": 1.8}, {"nome": "Batata inglesa assada", "cat": "Carboidrato", "un": "g", "kcal": 93, "prot": 2.5, "carb": 21.0, "gord": 0.1, "fibra": 0}, {"nome": "Batata-doce cozida", "cat": "Carboidrato", "un": "g", "kcal": 77, "prot": 0.6, "carb": 18.4, "gord": 0.1, "fibra": 2.2}, {"nome": "Batata-doce assada", "cat": "Carboidrato", "un": "g", "kcal": 90, "prot": 2.0, "carb": 20.7, "gord": 0.2, "fibra": 0}, {"nome": "Mandioca cozida", "cat": "Carboidrato", "un": "g", "kcal": 125, "prot": 0.6, "carb": 30.1, "gord": 0.3, "fibra": 1.6}, {"nome": "Macarrão cozido", "cat": "Carboidrato", "un": "g", "kcal": 158, "prot": 5.8, "carb": 31.0, "gord": 0.9, "fibra": 0}, {"nome": "Macarrão integral cozido", "cat": "Carboidrato", "un": "g", "kcal": 124, "prot": 5.0, "carb": 25.0, "gord": 1.1, "fibra": 3.5}, {"nome": "Pão branco", "cat": "Carboidrato", "un": "g", "kcal": 266, "prot": 7.8, "carb": 50.6, "gord": 3.2, "fibra": 0}, {"nome": "Pão francês", "cat": "Carboidrato", "un": "un", "kcal": 150, "prot": 4.9, "carb": 28.0, "gord": 1.5, "fibra": 0}, {"nome": "Pão integral", "cat": "Carboidrato", "un": "g", "kcal": 246, "prot": 9.4, "carb": 49.0, "gord": 3.3, "fibra": 6.9}, {"nome": "Pão de forma", "cat": "Carboidrato", "un": "g", "kcal": 253, "prot": 9.0, "carb": 49.0, "gord": 3.0, "fibra": 0}, {"nome": "Tapioca", "cat": "Carboidrato", "un": "g", "kcal": 358, "prot": 0, "carb": 88.7, "gord": 0.3, "fibra": 0}, {"nome": "Aveia em flocos", "cat": "Carboidrato", "un": "g", "kcal": 394, "prot": 13.9, "carb": 67.0, "gord": 8.5, "fibra": 9.1}, {"nome": "Quinoa cozida", "cat": "Carboidrato", "un": "g", "kcal": 120, "prot": 4.4, "carb": 21.3, "gord": 1.9, "fibra": 2.8}, {"nome": "Cuscuz de milho cozido", "cat": "Carboidrato", "un": "g", "kcal": 112, "prot": 2.0, "carb": 25.0, "gord": 0.2, "fibra": 0}, {"nome": "Granola", "cat": "Carboidrato", "un": "g", "kcal": 389, "prot": 8.0, "carb": 65.0, "gord": 9.0, "fibra": 7.0}, {"nome": "Pão de batata", "cat": "Carboidrato", "un": "g", "kcal": 280, "prot": 8.0, "carb": 52.0, "gord": 4.0, "fibra": 0}, {"nome": "Mingau de aveia", "cat": "Carboidrato", "un": "g", "kcal": 71, "prot": 2.5, "carb": 12.0, "gord": 1.5, "fibra": 0}, {"nome": "Milho cozido", "cat": "Carboidrato", "un": "g", "kcal": 98, "prot": 3.4, "carb": 21.0, "gord": 1.5, "fibra": 2.4}, {"nome": "Farinha de aveia", "cat": "Carboidrato", "un": "g", "kcal": 394, "prot": 13.9, "carb": 67.0, "gord": 8.5, "fibra": 0}, {"nome": "Farinha de trigo", "cat": "Carboidrato", "un": "g", "kcal": 364, "prot": 10.0, "carb": 76.0, "gord": 1.0, "fibra": 0}, {"nome": "Pão sírio", "cat": "Carboidrato", "un": "un", "kcal": 165, "prot": 6.0, "carb": 33.0, "gord": 0.6, "fibra": 0}, {"nome": "Azeite de oliva", "cat": "Gordura", "un": "ml", "kcal": 884, "prot": 0, "carb": 0, "gord": 100.0, "fibra": 0}, {"nome": "Óleo de coco", "cat": "Gordura", "un": "ml", "kcal": 862, "prot": 0, "carb": 0, "gord": 100.0, "fibra": 0}, {"nome": "Manteiga", "cat": "Gordura", "un": "g", "kcal": 717, "prot": 0.9, "carb": 0.1, "gord": 81.0, "fibra": 0}, {"nome": "Castanha do Pará", "cat": "Gordura", "un": "g", "kcal": 656, "prot": 14.3, "carb": 12.3, "gord": 66.4, "fibra": 7.5}, {"nome": "Castanha de caju", "cat": "Gordura", "un": "g", "kcal": 553, "prot": 18.2, "carb": 30.2, "gord": 43.8, "fibra": 3.7}, {"nome": "Amêndoas", "cat": "Gordura", "un": "g", "kcal": 579, "prot": 21.2, "carb": 21.6, "gord": 49.9, "fibra": 12.5}, {"nome": "Nozes", "cat": "Gordura", "un": "g", "kcal": 654, "prot": 15.2, "carb": 13.7, "gord": 65.2, "fibra": 6.7}, {"nome": "Pasta de amendoim integral", "cat": "Gordura", "un": "g", "kcal": 588, "prot": 25.0, "carb": 20.0, "gord": 50.0, "fibra": 6.0}, {"nome": "Amendoim torrado", "cat": "Gordura", "un": "g", "kcal": 567, "prot": 25.8, "carb": 16.1, "gord": 49.2, "fibra": 8.0}, {"nome": "Abacate", "cat": "Gordura", "un": "g", "kcal": 96, "prot": 1.2, "carb": 6.0, "gord": 8.4, "fibra": 6.7}, {"nome": "Coco fresco", "cat": "Gordura", "un": "g", "kcal": 354, "prot": 3.3, "carb": 15.2, "gord": 33.5, "fibra": 9.0}, {"nome": "Chia (semente)", "cat": "Gordura", "un": "g", "kcal": 486, "prot": 16.5, "carb": 42.1, "gord": 30.7, "fibra": 34.4}, {"nome": "Linhaça (semente)", "cat": "Gordura", "un": "g", "kcal": 495, "prot": 14.1, "carb": 28.9, "gord": 42.2, "fibra": 27.3}, {"nome": "Queijo parmesão", "cat": "Gordura", "un": "g", "kcal": 392, "prot": 35.0, "carb": 3.0, "gord": 26.0, "fibra": 0}, {"nome": "Cream cheese", "cat": "Gordura", "un": "g", "kcal": 257, "prot": 5.9, "carb": 4.0, "gord": 24.0, "fibra": 0}, {"nome": "Banana", "cat": "Fruta", "un": "g", "kcal": 89, "prot": 1.1, "carb": 22.8, "gord": 0.3, "fibra": 2.6}, {"nome": "Maçã", "cat": "Fruta", "un": "g", "kcal": 56, "prot": 0.3, "carb": 15.2, "gord": 0.4, "fibra": 2.0}, {"nome": "Mamão", "cat": "Fruta", "un": "g", "kcal": 40, "prot": 0.5, "carb": 10.4, "gord": 0.1, "fibra": 1.7}, {"nome": "Morango", "cat": "Fruta", "un": "g", "kcal": 30, "prot": 0.9, "carb": 6.8, "gord": 0.3, "fibra": 1.7}, {"nome": "Abacaxi", "cat": "Fruta", "un": "g", "kcal": 48, "prot": 0.9, "carb": 12.3, "gord": 0.1, "fibra": 1.0}, {"nome": "Melancia", "cat": "Fruta", "un": "g", "kcal": 33, "prot": 0.9, "carb": 8.1, "gord": 0.0, "fibra": 0.1}, {"nome": "Melão", "cat": "Fruta", "un": "g", "kcal": 29, "prot": 0.7, "carb": 7.5, "gord": 0.1, "fibra": 0.3}, {"nome": "Uva", "cat": "Fruta", "un": "g", "kcal": 53, "prot": 0.7, "carb": 13.3, "gord": 0.2, "fibra": 0.9}, {"nome": "Laranja", "cat": "Fruta", "un": "g", "kcal": 37, "prot": 1.0, "carb": 8.9, "gord": 0.1, "fibra": 1.0}, {"nome": "Manga", "cat": "Fruta", "un": "g", "kcal": 64, "prot": 0.4, "carb": 16.7, "gord": 0.2, "fibra": 1.6}, {"nome": "Pera", "cat": "Fruta", "un": "g", "kcal": 53, "prot": 0.3, "carb": 13.8, "gord": 0.1, "fibra": 2.2}, {"nome": "Kiwi", "cat": "Fruta", "un": "g", "kcal": 51, "prot": 1.1, "carb": 11.5, "gord": 0.5, "fibra": 3.0}, {"nome": "Abacate (fruta-gordura ver acima)", "cat": "Fruta", "un": "g", "kcal": 96, "prot": 1.2, "carb": 6.0, "gord": 8.4, "fibra": 0}, {"nome": "Tangerina/Mexerica", "cat": "Fruta", "un": "g", "kcal": 38, "prot": 1.0, "carb": 9.0, "gord": 0.2, "fibra": 0}, {"nome": "Limão", "cat": "Fruta", "un": "g", "kcal": 25, "prot": 0.9, "carb": 8.0, "gord": 0.2, "fibra": 0}, {"nome": "Maracujá", "cat": "Fruta", "un": "g", "kcal": 68, "prot": 2.0, "carb": 13.0, "gord": 0.7, "fibra": 10.4}, {"nome": "Goiaba", "cat": "Fruta", "un": "g", "kcal": 52, "prot": 0.9, "carb": 11.9, "gord": 0.5, "fibra": 6.2}, {"nome": "Frutas vermelhas (mix)", "cat": "Fruta", "un": "g", "kcal": 43, "prot": 0.7, "carb": 9.6, "gord": 0.4, "fibra": 3.5}, {"nome": "Alface", "cat": "Vegetal", "un": "g", "kcal": 16, "prot": 1.4, "carb": 2.2, "gord": 0.2, "fibra": 0}, {"nome": "Brócolis cozido", "cat": "Vegetal", "un": "g", "kcal": 34, "prot": 2.8, "carb": 6.6, "gord": 0.4, "fibra": 3.4}, {"nome": "Brócolis cru", "cat": "Vegetal", "un": "g", "kcal": 25, "prot": 3.0, "carb": 4.0, "gord": 0.3, "fibra": 0}, {"nome": "Couve-flor cozida", "cat": "Vegetal", "un": "g", "kcal": 23, "prot": 1.9, "carb": 4.4, "gord": 0.2, "fibra": 0}, {"nome": "Cenoura crua", "cat": "Vegetal", "un": "g", "kcal": 41, "prot": 0.9, "carb": 9.6, "gord": 0.2, "fibra": 2.8}, {"nome": "Cenoura cozida", "cat": "Vegetal", "un": "g", "kcal": 35, "prot": 0.9, "carb": 8.0, "gord": 0.2, "fibra": 0}, {"nome": "Tomate", "cat": "Vegetal", "un": "g", "kcal": 17, "prot": 1.0, "carb": 4.0, "gord": 0.3, "fibra": 0}, {"nome": "Pepino", "cat": "Vegetal", "un": "g", "kcal": 15, "prot": 0.7, "carb": 3.6, "gord": 0.1, "fibra": 0}, {"nome": "Abobrinha cozida", "cat": "Vegetal", "un": "g", "kcal": 19, "prot": 1.2, "carb": 4.3, "gord": 0.2, "fibra": 0}, {"nome": "Berinjela cozida", "cat": "Vegetal", "un": "g", "kcal": 35, "prot": 0.8, "carb": 8.7, "gord": 0.2, "fibra": 0}, {"nome": "Couve refogada", "cat": "Vegetal", "un": "g", "kcal": 39, "prot": 2.9, "carb": 5.6, "gord": 0.7, "fibra": 0}, {"nome": "Espinafre cozido", "cat": "Vegetal", "un": "g", "kcal": 23, "prot": 2.9, "carb": 3.6, "gord": 0.4, "fibra": 2.4}, {"nome": "Repolho cru", "cat": "Vegetal", "un": "g", "kcal": 24, "prot": 1.2, "carb": 5.5, "gord": 0.1, "fibra": 0}, {"nome": "Beterraba cozida", "cat": "Vegetal", "un": "g", "kcal": 32, "prot": 1.3, "carb": 7.6, "gord": 0.1, "fibra": 0}, {"nome": "Vagem cozida", "cat": "Vegetal", "un": "g", "kcal": 24, "prot": 1.6, "carb": 5.0, "gord": 0.1, "fibra": 0}, {"nome": "Chuchu cozido", "cat": "Vegetal", "un": "g", "kcal": 19, "prot": 0.6, "carb": 4.5, "gord": 0.1, "fibra": 0}, {"nome": "Pimentão", "cat": "Vegetal", "un": "g", "kcal": 22, "prot": 0.9, "carb": 5.0, "gord": 0.2, "fibra": 0}, {"nome": "Cebola", "cat": "Vegetal", "un": "g", "kcal": 38, "prot": 1.4, "carb": 8.9, "gord": 0.1, "fibra": 0}, {"nome": "Legumes mistos (cenoura+brócolis+couve-flor)", "cat": "Vegetal", "un": "g", "kcal": 33, "prot": 1.9, "carb": 7.1, "gord": 0.3, "fibra": 0}, {"nome": "Feijão carioca cozido", "cat": "Leguminosa", "un": "g", "kcal": 76, "prot": 4.8, "carb": 13.6, "gord": 0.5, "fibra": 8.5}, {"nome": "Feijão preto cozido", "cat": "Leguminosa", "un": "g", "kcal": 77, "prot": 4.5, "carb": 14.0, "gord": 0.5, "fibra": 8.4}, {"nome": "Lentilha cozida", "cat": "Leguminosa", "un": "g", "kcal": 93, "prot": 6.3, "carb": 16.3, "gord": 0.5, "fibra": 7.9}, {"nome": "Grão de bico cozido", "cat": "Leguminosa", "un": "g", "kcal": 121, "prot": 7.3, "carb": 18.0, "gord": 2.1, "fibra": 7.6}, {"nome": "Ervilha cozida", "cat": "Leguminosa", "un": "g", "kcal": 84, "prot": 5.4, "carb": 14.5, "gord": 0.4, "fibra": 5.1}, {"nome": "Soja cozida", "cat": "Leguminosa", "un": "g", "kcal": 173, "prot": 16.6, "carb": 9.9, "gord": 9.0, "fibra": 6.0}, {"nome": "Leite integral", "cat": "Laticínio", "un": "ml", "kcal": 61, "prot": 3.2, "carb": 4.7, "gord": 3.3, "fibra": 0}, {"nome": "Leite desnatado", "cat": "Laticínio", "un": "ml", "kcal": 35, "prot": 3.4, "carb": 4.9, "gord": 0.2, "fibra": 0}, {"nome": "Leite semidesnatado", "cat": "Laticínio", "un": "ml", "kcal": 47, "prot": 3.3, "carb": 4.8, "gord": 1.6, "fibra": 0}, {"nome": "Iogurte natural integral", "cat": "Laticínio", "un": "g", "kcal": 61, "prot": 3.5, "carb": 4.7, "gord": 3.0, "fibra": 0}, {"nome": "Iogurte natural desnatado", "cat": "Laticínio", "un": "g", "kcal": 41, "prot": 4.0, "carb": 5.9, "gord": 0.2, "fibra": 0}, {"nome": "Iogurte grego natural", "cat": "Laticínio", "un": "g", "kcal": 97, "prot": 9.0, "carb": 4.0, "gord": 5.0, "fibra": 0}, {"nome": "Queijo minas frescal", "cat": "Laticínio", "un": "g", "kcal": 264, "prot": 17.4, "carb": 3.2, "gord": 20.2, "fibra": 0}, {"nome": "Queijo mussarela", "cat": "Laticínio", "un": "g", "kcal": 330, "prot": 22.6, "carb": 2.2, "gord": 25.2, "fibra": 0}, {"nome": "Queijo prato", "cat": "Laticínio", "un": "g", "kcal": 360, "prot": 24.0, "carb": 2.0, "gord": 29.0, "fibra": 0}, {"nome": "Queijo cottage", "cat": "Laticínio", "un": "g", "kcal": 98, "prot": 11.1, "carb": 3.4, "gord": 4.3, "fibra": 0}, {"nome": "Requeijão", "cat": "Laticínio", "un": "g", "kcal": 257, "prot": 9.6, "carb": 3.0, "gord": 23.0, "fibra": 0}, {"nome": "Leite condensado", "cat": "Laticínio", "un": "g", "kcal": 321, "prot": 7.7, "carb": 54.4, "gord": 8.0, "fibra": 0}, {"nome": "Leite de coco", "cat": "Laticínio", "un": "ml", "kcal": 230, "prot": 2.3, "carb": 5.5, "gord": 21.3, "fibra": 0}, {"nome": "Água", "cat": "Hidratação", "un": "ml", "kcal": 0, "prot": 0, "carb": 0, "gord": 0, "fibra": 0}, {"nome": "Água de coco", "cat": "Hidratação", "un": "ml", "kcal": 19, "prot": 0.7, "carb": 3.7, "gord": 0.1, "fibra": 0}, {"nome": "Suco de laranja natural", "cat": "Hidratação", "un": "ml", "kcal": 45, "prot": 0.7, "carb": 10.4, "gord": 0.1, "fibra": 0}, {"nome": "Café sem açúcar", "cat": "Hidratação", "un": "ml", "kcal": 2, "prot": 0.1, "carb": 0, "gord": 0, "fibra": 0}, {"nome": "Chá verde sem açúcar", "cat": "Hidratação", "un": "ml", "kcal": 1, "prot": 0, "carb": 0.2, "gord": 0, "fibra": 0}, {"nome": "Isotônico esportivo", "cat": "Hidratação", "un": "ml", "kcal": 24, "prot": 0, "carb": 6.0, "gord": 0, "fibra": 0}, {"nome": "Refrigerante comum", "cat": "Hidratação", "un": "ml", "kcal": 41, "prot": 0, "carb": 10.5, "gord": 0, "fibra": 0}, {"nome": "Whey Protein (1 scoop ~30g)", "cat": "Outros", "un": "g", "kcal": 120, "prot": 24.0, "carb": 3.0, "gord": 2.0, "fibra": 0}, {"nome": "Creatina (pó)", "cat": "Outros", "un": "g", "kcal": 0, "prot": 0, "carb": 0, "gord": 0, "fibra": 0}, {"nome": "Mel", "cat": "Outros", "un": "g", "kcal": 304, "prot": 0.3, "carb": 82.4, "gord": 0, "fibra": 0}, {"nome": "Açúcar refinado", "cat": "Outros", "un": "g", "kcal": 387, "prot": 0, "carb": 99.8, "gord": 0, "fibra": 0}, {"nome": "Geleia de frutas", "cat": "Outros", "un": "g", "kcal": 264, "prot": 0.4, "carb": 65.0, "gord": 0.1, "fibra": 0}, {"nome": "Chocolate amargo 70%", "cat": "Outros", "un": "g", "kcal": 598, "prot": 7.8, "carb": 45.9, "gord": 42.6, "fibra": 11.0}, {"nome": "Barra de proteína", "cat": "Outros", "un": "un", "kcal": 200, "prot": 20.0, "carb": 18.0, "gord": 7.0, "fibra": 0}, {"nome": "Gelatina diet", "cat": "Outros", "un": "g", "kcal": 10, "prot": 1.5, "carb": 0.5, "gord": 0, "fibra": 0}, {"nome": "Pipoca sem óleo", "cat": "Outros", "un": "g", "kcal": 387, "prot": 12.9, "carb": 77.9, "gord": 4.5, "fibra": 14.5}, {"nome": "Tofu", "cat": "Outros", "un": "g", "kcal": 76, "prot": 8.0, "carb": 1.9, "gord": 4.8, "fibra": 0}]
+;;
+
+// estado temporário de seleção de alimento por refeição (não persistido)
+let selecaoAlimento = {}; // { [ri]: { item, qtdUnidadeAtual } }
+let pendentesPorRefeicao = {}; // { [ri]: [ {nome,kcal,prot,carb,gord}, ... ] } rascunho não salvo ainda
+let editandoIndex = {}; // { [ri]: ai } quando estamos editando um item já confirmado (ai = índice em alimentos[])
+let categoriaFiltro = 'todas'; // filtro ativo na aba dieta
+
+let alunos      = [];
+let alunoAtivo  = null;
+let abaAtiva    = 'calculo'; // 'calculo' | 'dieta'
+
+// estado da aba cálculo
+let sexo = 'm', atv = 'mod', obj = 'ema';
+
+// ═══════════════════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════════════════
+async function salvarStorage() {
+  const json = JSON.stringify(alunos);
+  try {
+    if (window.storage && typeof window.storage.set === 'function') {
+      await window.storage.set('ge_alunos_v2', json, false);
+    } else {
+      localStorage.setItem('ge_alunos_v2', json);
+    }
+  } catch (e) {
+    try { localStorage.setItem('ge_alunos_v2', json); } catch (e2) {}
+  }
+}
+
+async function carregarStorage() {
+  try {
+    if (window.storage && typeof window.storage.get === 'function') {
+      const result = await window.storage.get('ge_alunos_v2', false);
+      if (result && result.value) { alunos = JSON.parse(result.value); return; }
+    }
+  } catch (e) { /* chave ainda não existe ou storage indisponível */ }
+  try {
+    const local = localStorage.getItem('ge_alunos_v2');
+    if (local) alunos = JSON.parse(local);
+  } catch (e2) {}
+}
+
+// ═══════════════════════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════════════════════
+function renderAlunos() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtrados = alunos.filter(a => a.nome.toLowerCase().includes(q));
+  const list = document.getElementById('aluno-list');
+  if (!filtrados.length) {
+    list.innerHTML = `<div class="empty-list"><div class="icon">🔍</div>${alunos.length===0?'Nenhum aluno ainda.<br>Clique em + para adicionar.':'Nenhum resultado.'}</div>`;
+    return;
+  }
+  list.innerHTML = filtrados.map(a => {
+    const ini = a.nome.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+    const dt  = a.dataCadastro ? new Date(a.dataCadastro).toLocaleDateString('pt-BR') : '';
+    const sel = alunoAtivo && alunoAtivo.id === a.id;
+    return `<div class="aluno-item ${sel?'selected':''}" onclick="selecionarAluno('${a.id}')">
+      <div class="aluno-avatar">${ini}</div>
+      <div class="aluno-info"><div class="aluno-nome">${a.nome}</div><div class="aluno-sub">${dt}</div></div>
+      <button class="btn-del" onclick="event.stopPropagation();deletarAluno('${a.id}')" title="Remover">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function selecionarAluno(id) {
+  alunoAtivo = alunos.find(a => a.id === id);
+  if (!alunoAtivo) return;
+  sexo = alunoAtivo.sexo || 'm';
+  atv  = alunoAtivo.atv  || 'mod';
+  obj  = alunoAtivo.obj  || 'ema';
+  abaAtiva = 'calculo';
+  renderAlunos();
+  renderContent();
+}
+
+async function deletarAluno(id) {
+  if (!confirm('Remover este aluno e todos os seus dados?')) return;
+  alunos = alunos.filter(a => a.id !== id);
+  if (alunoAtivo && alunoAtivo.id === id) {
+    alunoAtivo = null;
+    document.getElementById('content-area').innerHTML = `<div class="no-student"><div class="icon">🏋️</div><h3>Selecione um aluno</h3><p>Escolha na lista ou adicione um novo.</p></div>`;
+  }
+  renderAlunos(); showToast('Aluno removido');
+  await salvarStorage();
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════
+function abrirModal() { document.getElementById('modal-overlay').classList.add('open'); setTimeout(()=>document.getElementById('novo-nome').focus(),100); }
+function fecharModal() { document.getElementById('modal-overlay').classList.remove('open'); document.getElementById('novo-nome').value=''; }
+function fecharModalFora(e) { if(e.target===document.getElementById('modal-overlay')) fecharModal(); }
+
+// ── MODAL NOVA REFEIÇÃO ─────────────────────────────────────
+let categoriaSelecionadaModal = 'outros';
+
+function renderCatSelectModal() {
+  const wrap = document.getElementById('nova-refeicao-cat-select');
+  wrap.innerHTML = CATEGORIAS_REFEICAO.map(c =>
+    `<button class="unit-btn ${categoriaSelecionadaModal===c.id?'active':''}" style="padding:8px 12px" onclick="selecionarCatModal('${c.id}')">${c.emoji} ${c.label}</button>`
+  ).join('');
+}
+
+function selecionarCatModal(catId) {
+  categoriaSelecionadaModal = catId;
+  renderCatSelectModal();
+}
+
+function abrirModalRefeicao() {
+  categoriaSelecionadaModal = categoriaFiltro!=='todas' ? categoriaFiltro : 'outros';
+  renderCatSelectModal();
+  document.getElementById('modal-refeicao-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('nova-refeicao-nome').focus(),100);
+}
+function fecharModalRefeicao() {
+  document.getElementById('modal-refeicao-overlay').classList.remove('open');
+  document.getElementById('nova-refeicao-nome').value='';
+}
+function fecharModalRefeicaoFora(e) { if(e.target===document.getElementById('modal-refeicao-overlay')) fecharModalRefeicao(); }
+
+function confirmarRefeicao() {
+  const nomeInput = document.getElementById('nova-refeicao-nome');
+  const nome = nomeInput.value.trim();
+  if (!nome) { nomeInput.focus(); return; }
+  if (!alunoAtivo) return;
+  if(!alunoAtivo.dieta) alunoAtivo.dieta={refeicoes:refeicoesPadraoComCategoria()};
+
+  alunoAtivo.dieta.refeicoes.push({ nome, categoria: categoriaSelecionadaModal, alimentos:[] });
+
+  const idx=alunos.findIndex(a=>a.id===alunoAtivo.id);
+  if(idx>-1){alunos[idx]=alunoAtivo;salvarStorage();}
+
+  fecharModalRefeicao();
+  categoriaFiltro = categoriaSelecionadaModal;
+  renderAbaDieta();
+  showToast('Refeição criada!');
+}
+async function confirmarAluno() {
+  const nome = document.getElementById('novo-nome').value.trim();
+  if (!nome) { document.getElementById('novo-nome').focus(); return; }
+  const a = {
+    id: Date.now().toString(), nome,
+    dataCadastro: new Date().toISOString(),
+    sexo:'m', atv:'mod', obj:'ema', peso:'', altura:'', idade:'',
+    dieta: { refeicoes: refeicoesPadraoComCategoria() },
+    medidas: { dobras:{}, historico:[] }
+  };
+  alunos.unshift(a); fecharModal(); renderAlunos();
+  selecionarAluno(a.id); showToast(`${nome} adicionado!`);
+  await salvarStorage();
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER CONTENT (tabs)
+// ═══════════════════════════════════════════════════════════
+function renderContent() {
+  if (!alunoAtivo) return;
+  const a = alunoAtivo;
+  const ini = a.nome.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+  const dt  = a.dataCadastro ? new Date(a.dataCadastro).toLocaleDateString('pt-BR') : '';
+
+  const OBJ_LABELS = { ema:'📉 Emagrecer', man:'⚖️ Manter', gan:'💪 Ganhar Massa' };
+  const OBJ_COLORS = { ema:'rgba(59,130,246,0.2)', man:'rgba(34,197,94,0.2)', gan:'rgba(71,85,105,0.2)' };
+  const OBJ_TC     = { ema:'#3b82f6', man:'#22c55e', gan:'#475569' };
+
+  document.getElementById('content-area').innerHTML = `
+    <div class="student-header">
+      <div class="student-avatar-lg">${ini}</div>
+      <div><div class="student-name">${a.nome}</div><div class="student-date">Cadastrado em ${dt}</div></div>
+      <div class="student-badge" id="obj-badge" style="background:${OBJ_COLORS[obj]};color:${OBJ_TC[obj]}">${OBJ_LABELS[obj]}</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn ${abaAtiva==='medidas'?'active':''}" onclick="mudarAba('medidas')">📏 Medidas</button>
+      <button class="tab-btn ${abaAtiva==='calculo'?'active':''}" onclick="mudarAba('calculo')">🔥 Gasto Energético</button>
+      <button class="tab-btn ${abaAtiva==='dieta'?'active':''}"   onclick="mudarAba('dieta')">🥗 Planejador de Dieta</button>
+    </div>
+
+    <div id="aba-medidas"  style="display:${abaAtiva==='medidas'?'contents':'none'}"></div>
+    <div id="aba-calculo"  style="display:${abaAtiva==='calculo'?'contents':'none'}"></div>
+    <div id="aba-dieta"    style="display:${abaAtiva==='dieta'?'contents':'none'}"></div>
+  `;
+
+  renderAbaCalculo();
+  renderAbaDieta();
+  renderAbaMedidas();
+}
+
+function mudarAba(aba) {
+  abaAtiva = aba;
+  const ordem = ['medidas','calculo','dieta'];
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', ordem[i]===aba);
+  });
+  document.getElementById('aba-calculo').style.display = aba==='calculo'?'contents':'none';
+  document.getElementById('aba-dieta').style.display   = aba==='dieta'?'contents':'none';
+  document.getElementById('aba-medidas').style.display = aba==='medidas'?'contents':'none';
+  if (aba==='dieta') renderAbaDieta();
+  if (aba==='medidas') renderAbaMedidas();
+}
+
+// ═══════════════════════════════════════════════════════════
+// ABA CÁLCULO
+// ═══════════════════════════════════════════════════════════
+function renderAbaCalculo() {
+  const a = alunoAtivo;
+  document.getElementById('aba-calculo').innerHTML = `
+    <div class="card">
+      <div class="card-title">Dados Físicos</div>
+      <div style="margin-bottom:14px">
+        <label class="flabel">Sexo biológico</label>
+        <div class="toggle-group">
+          <button class="toggle-btn ${sexo==='m'?'active':''}" id="btn-m" onclick="setSexo('m')">♂ Masculino</button>
+          <button class="toggle-btn ${sexo==='f'?'active':''}" id="btn-f" onclick="setSexo('f')">♀ Feminino</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div><label class="flabel">Peso (kg)</label><input type="number" id="peso"   placeholder="ex: 85"  min="30"  max="300" inputmode="decimal" value="${a.peso||''}"   oninput="calcular()"></div>
+        <div><label class="flabel">Altura (cm)</label><input type="number" id="altura" placeholder="ex: 178" min="100" max="250" inputmode="decimal" value="${a.altura||''}" oninput="calcular()"></div>
+        <div><label class="flabel">Idade (anos)</label><input type="number" id="idade"  placeholder="ex: 30"  min="5"   max="100" inputmode="decimal" value="${a.idade||''}"  oninput="calcular()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Nível de Atividade Física</div>
+      <div class="activity-list" id="activity-list"></div>
+      <div style="margin-top:16px">
+        <div class="card-title" style="margin-bottom:10px">Objetivo</div>
+        <div class="obj-group">
+          <button class="obj-btn ${obj==='ema'?'active-ema':''}" id="obj-ema" onclick="setObj('ema')"><span class="obj-icon">📉</span>Emagrecer</button>
+          <button class="obj-btn ${obj==='man'?'active-man':''}" id="obj-man" onclick="setObj('man')"><span class="obj-icon">⚖️</span>Manter</button>
+          <button class="obj-btn ${obj==='gan'?'active-gan':''}" id="obj-gan" onclick="setObj('gan')"><span class="obj-icon">💪</span>Massa</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Resultados</div>
+      <div id="results-area"><div class="empty"><div class="big">🔥</div>Preencha os dados físicos para calcular</div></div>
+    </div>
+    <button class="btn-salvar" onclick="salvarAluno()">💾 Salvar dados de ${a.nome.split(' ')[0]}</button>
+  `;
+
+  const list = document.getElementById('activity-list');
+  ATIVIDADES.forEach(act => {
+    const el = document.createElement('div');
+    el.className = 'activity-item'+(act.id===atv?' active':'');
+    el.id = 'atv-'+act.id;
+    el.innerHTML = `<div class="dot"></div><div style="flex:1"><div class="act-label">${act.label}</div><div class="act-sub">${act.sub}</div></div><div class="act-mult">×${act.mult}</div>`;
+    el.onclick = () => { atv=act.id; updateAtv(); calcular(); };
+    list.appendChild(el);
+  });
+  calcular();
+}
+
+function setSexo(s) {
+  sexo=s;
+  document.getElementById('btn-m').className='toggle-btn'+(s==='m'?' active':'');
+  document.getElementById('btn-f').className='toggle-btn'+(s==='f'?' active':'');
+  calcular();
+}
+function updateAtv() {
+  ATIVIDADES.forEach(a => { const el=document.getElementById('atv-'+a.id); if(el) el.className='activity-item'+(a.id===atv?' active':''); });
+}
+function setObj(o) {
+  obj=o;
+  ['ema','man','gan'].forEach(x => { const b=document.getElementById('obj-'+x); if(b) b.className='obj-btn'+(x===o?' active-'+x:''); });
+  const OBJ_LABELS={ema:'📉 Emagrecer',man:'⚖️ Manter',gan:'💪 Ganhar Massa'};
+  const OBJ_COLORS={ema:'rgba(59,130,246,0.2)',man:'rgba(34,197,94,0.2)',gan:'rgba(71,85,105,0.2)'};
+  const OBJ_TC={ema:'#3b82f6',man:'#22c55e',gan:'#475569'};
+  const badge=document.getElementById('obj-badge');
+  if(badge){badge.style.background=OBJ_COLORS[o];badge.style.color=OBJ_TC[o];badge.textContent=OBJ_LABELS[o];}
+  calcular();
+}
+
+function calcularTMB() {
+  const peso=parseFloat(document.getElementById('peso')?.value);
+  const altura=parseFloat(document.getElementById('altura')?.value);
+  const idade=parseFloat(document.getElementById('idade')?.value);
+  if(!peso||!altura||!idade||peso<30||altura<100||idade<5) return null;
+  const tmb = sexo==='m'
+    ? 66.47+(13.75*peso)+(5.0*altura)-(6.76*idade)
+    : 655.1+(9.56*peso)+(1.85*altura)-(4.68*idade);
+  const naf=ATIVIDADES.find(a=>a.id===atv).mult;
+  return { tmb, get: tmb*naf, peso, altura, idade, naf };
+}
+
+// ═══════════════════════════════════════════════════════════
+// ABA MEDIDAS / ADIPÔMETRO (Jackson & Pollock 7 dobras)
+// ═══════════════════════════════════════════════════════════
+const DOBRAS_DEF = [
+  { id:'peitoral',     label:'Peitoral',      cor:'#3b82f6', num:1 },
+  { id:'axilar',       label:'Axilar média',  cor:'#22c55e', num:2 },
+  { id:'triceps',      label:'Tríceps',       cor:'#a855f7', num:3 },
+  { id:'subescapular', label:'Subescapular',  cor:'#eab308', num:4 },
+  { id:'abdominal',    label:'Abdômen',       cor:'#ef4444', num:5 },
+  { id:'suprailiaca',  label:'Suprailíaca',   cor:'#06b6d4', num:6 },
+  { id:'coxa',         label:'Coxa',          cor:'#f472b6', num:7 },
+];
+
+// Mini-ilustrações de cada dobra: torso estilizado + mão pinçando o ponto exato
+const DOBRA_SVGS = {
+  peitoral: `<svg viewBox="0 0 160 260" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sk1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a4459"/><stop offset="100%" stop-color="#252b3a"/></linearGradient></defs>
+<ellipse cx="80" cy="24" rx="17" ry="19" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M68 38 Q80 44 92 38 L93 48 Q80 53 67 48 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.2"/>
+<path d="M40 56 Q60 48 80 50 Q100 48 120 56 Q124 62 122 70 L38 70 Q36 62 40 56 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M45 70 Q42 88 48 100 Q58 108 80 106 Q102 108 112 100 Q118 88 115 70 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="72" x2="80" y2="104" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<path d="M58 78 Q62 90 58 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M102 78 Q98 90 102 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M48 100 Q45 130 50 158 Q54 172 62 180 L98 180 Q106 172 110 158 Q115 130 112 100 Q96 110 80 108 Q64 110 48 100 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="108" x2="80" y2="178" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<line x1="58" y1="116" x2="102" y2="116" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="130" x2="102" y2="130" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="144" x2="102" y2="144" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<path d="M48 108 Q44 130 50 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M112 108 Q116 130 110 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M40 58 Q22 64 16 90 Q12 112 18 132 Q22 144 30 150 L40 146 Q32 138 30 122 Q27 100 33 80 Q36 68 46 60 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M120 58 Q138 64 144 90 Q148 112 142 132 Q138 144 130 150 L120 146 Q128 138 130 122 Q133 100 127 80 Q124 68 114 60 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M60 180 Q56 210 58 240 L62 258 L76 258 L74 230 Q74 205 76 182 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M100 180 Q104 210 102 240 L98 258 L84 258 L86 230 Q86 205 84 182 Z" fill="url(#sk1)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="185" x2="80" y2="255" stroke="#5a6478" stroke-width="0.7" opacity=".3"/>
+<circle cx="62" cy="84" r="8" fill="#3b82f655" stroke="#3b82f6" stroke-width="2.5"/>
+<path d="M46 70 L56 80" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M80 70 L68 80" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+</svg>`,
+
+  axilar: `<svg viewBox="0 0 160 260" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sk2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a4459"/><stop offset="100%" stop-color="#252b3a"/></linearGradient></defs>
+<ellipse cx="80" cy="24" rx="17" ry="19" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M68 38 Q80 44 92 38 L93 48 Q80 53 67 48 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.2"/>
+<path d="M40 56 Q60 48 80 50 Q100 48 120 56 Q124 62 122 70 L38 70 Q36 62 40 56 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M45 70 Q42 88 48 100 Q58 108 80 106 Q102 108 112 100 Q118 88 115 70 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="72" x2="80" y2="104" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<path d="M58 78 Q62 90 58 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M102 78 Q98 90 102 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M48 100 Q45 130 50 158 Q54 172 62 180 L98 180 Q106 172 110 158 Q115 130 112 100 Q96 110 80 108 Q64 110 48 100 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="108" x2="80" y2="178" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<line x1="58" y1="116" x2="102" y2="116" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="130" x2="102" y2="130" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="144" x2="102" y2="144" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<path d="M48 108 Q44 130 50 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M112 108 Q116 130 110 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M40 58 Q22 64 16 90 Q12 112 18 132 Q22 144 30 150 L40 146 Q32 138 30 122 Q27 100 33 80 Q36 68 46 60 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M120 58 Q138 64 144 90 Q148 112 142 132 Q138 144 130 150 L120 146 Q128 138 130 122 Q133 100 127 80 Q124 68 114 60 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M60 180 Q56 210 58 240 L62 258 L76 258 L74 230 Q74 205 76 182 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M100 180 Q104 210 102 240 L98 258 L84 258 L86 230 Q86 205 84 182 Z" fill="url(#sk2)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="185" x2="80" y2="255" stroke="#5a6478" stroke-width="0.7" opacity=".3"/>
+<circle cx="44" cy="92" r="8" fill="#22c55e55" stroke="#22c55e" stroke-width="2.5"/>
+<path d="M30 76 L40 88" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M30 110 L40 96" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+</svg>`,
+
+  triceps: `<svg viewBox="0 0 160 260" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sk3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a4459"/><stop offset="100%" stop-color="#252b3a"/></linearGradient></defs>
+<ellipse cx="80" cy="24" rx="17" ry="19" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M68 38 Q80 44 92 38 L93 48 Q80 53 67 48 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.2"/>
+<path d="M40 56 Q60 48 80 50 Q100 48 120 56 Q124 62 122 70 L38 70 Q36 62 40 56 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M45 70 Q42 88 48 100 Q58 108 80 106 Q102 108 112 100 Q118 88 115 70 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="72" x2="80" y2="104" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<path d="M58 78 Q62 90 58 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M102 78 Q98 90 102 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M48 100 Q45 130 50 158 Q54 172 62 180 L98 180 Q106 172 110 158 Q115 130 112 100 Q96 110 80 108 Q64 110 48 100 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="108" x2="80" y2="178" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<line x1="58" y1="116" x2="102" y2="116" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="130" x2="102" y2="130" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="144" x2="102" y2="144" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<path d="M48 108 Q44 130 50 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M112 108 Q116 130 110 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M40 58 Q22 64 16 90 Q12 112 18 132 Q22 144 30 150 L40 146 Q32 138 30 122 Q27 100 33 80 Q36 68 46 60 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M120 58 Q138 64 144 90 Q148 112 142 132 Q138 144 130 150 L120 146 Q128 138 130 122 Q133 100 127 80 Q124 68 114 60 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M60 180 Q56 210 58 240 L62 258 L76 258 L74 230 Q74 205 76 182 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M100 180 Q104 210 102 240 L98 258 L84 258 L86 230 Q86 205 84 182 Z" fill="url(#sk3)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="185" x2="80" y2="255" stroke="#5a6478" stroke-width="0.7" opacity=".3"/>
+<circle cx="23" cy="102" r="7" fill="#a855f755" stroke="#a855f7" stroke-width="2.5"/>
+<path d="M32 90 L26 98" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M32 116 L26 106" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+</svg>`,
+
+  subescapular: `<svg viewBox="0 0 160 260" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sk4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a4459"/><stop offset="100%" stop-color="#252b3a"/></linearGradient></defs>
+<ellipse cx="80" cy="24" rx="17" ry="19" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M68 38 Q80 44 92 38 L93 48 Q80 53 67 48 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.2"/>
+<path d="M40 56 Q60 48 80 50 Q100 48 120 56 Q124 62 122 70 L38 70 Q36 62 40 56 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M45 70 Q42 88 48 100 Q58 108 80 106 Q102 108 112 100 Q118 88 115 70 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M48 100 Q45 130 50 158 Q54 172 62 180 L98 180 Q106 172 110 158 Q115 130 112 100 Q96 110 80 108 Q64 110 48 100 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="60" x2="80" y2="178" stroke="#5a6478" stroke-width="1" opacity=".5"/>
+<path d="M40 58 Q22 64 16 90 Q12 112 18 132 Q22 144 30 150 L40 146 Q32 138 30 122 Q27 100 33 80 Q36 68 46 60 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M120 58 Q138 64 144 90 Q148 112 142 132 Q138 144 130 150 L120 146 Q128 138 130 122 Q133 100 127 80 Q124 68 114 60 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M60 180 Q56 210 58 240 L62 258 L76 258 L74 230 Q74 205 76 182 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M100 180 Q104 210 102 240 L98 258 L84 258 L86 230 Q86 205 84 182 Z" fill="url(#sk4)" stroke="#5a6478" stroke-width="1.5"/>
+<circle cx="92" cy="88" r="8" fill="#eab30855" stroke="#eab308" stroke-width="2.5"/>
+<path d="M110 76 L98 86" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M110 102 L98 92" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<text x="80" y="245" font-size="12" fill="#7a8499" text-anchor="middle" font-family="Arial">(vista costas)</text>
+</svg>`,
+
+  abdominal: `<svg viewBox="0 0 160 260" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sk5" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a4459"/><stop offset="100%" stop-color="#252b3a"/></linearGradient></defs>
+<ellipse cx="80" cy="24" rx="17" ry="19" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M68 38 Q80 44 92 38 L93 48 Q80 53 67 48 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.2"/>
+<path d="M40 56 Q60 48 80 50 Q100 48 120 56 Q124 62 122 70 L38 70 Q36 62 40 56 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M45 70 Q42 88 48 100 Q58 108 80 106 Q102 108 112 100 Q118 88 115 70 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="72" x2="80" y2="104" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<path d="M58 78 Q62 90 58 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M102 78 Q98 90 102 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M48 100 Q45 130 50 158 Q54 172 62 180 L98 180 Q106 172 110 158 Q115 130 112 100 Q96 110 80 108 Q64 110 48 100 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="108" x2="80" y2="178" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<line x1="58" y1="116" x2="102" y2="116" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="130" x2="102" y2="130" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="144" x2="102" y2="144" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<path d="M48 108 Q44 130 50 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M112 108 Q116 130 110 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M40 58 Q22 64 16 90 Q12 112 18 132 Q22 144 30 150 L40 146 Q32 138 30 122 Q27 100 33 80 Q36 68 46 60 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M120 58 Q138 64 144 90 Q148 112 142 132 Q138 144 130 150 L120 146 Q128 138 130 122 Q133 100 127 80 Q124 68 114 60 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M60 180 Q56 210 58 240 L62 258 L76 258 L74 230 Q74 205 76 182 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M100 180 Q104 210 102 240 L98 258 L84 258 L86 230 Q86 205 84 182 Z" fill="url(#sk5)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="185" x2="80" y2="255" stroke="#5a6478" stroke-width="0.7" opacity=".3"/>
+<circle cx="92" cy="135" r="8" fill="#ef444455" stroke="#ef4444" stroke-width="2.5"/>
+<path d="M108 122 L98 132" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M108 148 L98 138" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+</svg>`,
+
+  suprailiaca: `<svg viewBox="0 0 160 260" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sk6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a4459"/><stop offset="100%" stop-color="#252b3a"/></linearGradient></defs>
+<ellipse cx="80" cy="24" rx="17" ry="19" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M68 38 Q80 44 92 38 L93 48 Q80 53 67 48 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.2"/>
+<path d="M40 56 Q60 48 80 50 Q100 48 120 56 Q124 62 122 70 L38 70 Q36 62 40 56 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M45 70 Q42 88 48 100 Q58 108 80 106 Q102 108 112 100 Q118 88 115 70 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="72" x2="80" y2="104" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<path d="M58 78 Q62 90 58 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M102 78 Q98 90 102 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M48 100 Q45 130 50 158 Q54 172 62 180 L98 180 Q106 172 110 158 Q115 130 112 100 Q96 110 80 108 Q64 110 48 100 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="108" x2="80" y2="178" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<line x1="58" y1="116" x2="102" y2="116" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="130" x2="102" y2="130" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="144" x2="102" y2="144" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<path d="M48 108 Q44 130 50 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M112 108 Q116 130 110 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M40 58 Q22 64 16 90 Q12 112 18 132 Q22 144 30 150 L40 146 Q32 138 30 122 Q27 100 33 80 Q36 68 46 60 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M120 58 Q138 64 144 90 Q148 112 142 132 Q138 144 130 150 L120 146 Q128 138 130 122 Q133 100 127 80 Q124 68 114 60 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M60 180 Q56 210 58 240 L62 258 L76 258 L74 230 Q74 205 76 182 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M100 180 Q104 210 102 240 L98 258 L84 258 L86 230 Q86 205 84 182 Z" fill="url(#sk6)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="185" x2="80" y2="255" stroke="#5a6478" stroke-width="0.7" opacity=".3"/>
+<circle cx="104" cy="160" r="8" fill="#06b6d455" stroke="#06b6d4" stroke-width="2.5"/>
+<path d="M118 148 L110 158" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M118 172 L110 162" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+</svg>`,
+
+  coxa: `<svg viewBox="0 0 160 260" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sk7" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3a4459"/><stop offset="100%" stop-color="#252b3a"/></linearGradient></defs>
+<ellipse cx="80" cy="24" rx="17" ry="19" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M68 38 Q80 44 92 38 L93 48 Q80 53 67 48 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.2"/>
+<path d="M40 56 Q60 48 80 50 Q100 48 120 56 Q124 62 122 70 L38 70 Q36 62 40 56 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M45 70 Q42 88 48 100 Q58 108 80 106 Q102 108 112 100 Q118 88 115 70 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="72" x2="80" y2="104" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<path d="M58 78 Q62 90 58 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M102 78 Q98 90 102 100" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M48 100 Q45 130 50 158 Q54 172 62 180 L98 180 Q106 172 110 158 Q115 130 112 100 Q96 110 80 108 Q64 110 48 100 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<line x1="80" y1="108" x2="80" y2="178" stroke="#5a6478" stroke-width="1" opacity=".6"/>
+<line x1="58" y1="116" x2="102" y2="116" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="130" x2="102" y2="130" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<line x1="58" y1="144" x2="102" y2="144" stroke="#5a6478" stroke-width="0.7" opacity=".4"/>
+<path d="M48 108 Q44 130 50 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M112 108 Q116 130 110 155" fill="none" stroke="#5a6478" stroke-width="0.8" opacity=".5"/>
+<path d="M40 58 Q22 64 16 90 Q12 112 18 132 Q22 144 30 150 L40 146 Q32 138 30 122 Q27 100 33 80 Q36 68 46 60 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M120 58 Q138 64 144 90 Q148 112 142 132 Q138 144 130 150 L120 146 Q128 138 130 122 Q133 100 127 80 Q124 68 114 60 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M60 180 Q56 210 58 240 L62 258 L76 258 L74 230 Q74 205 76 182 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<path d="M100 180 Q104 210 102 240 L98 258 L84 258 L86 230 Q86 205 84 182 Z" fill="url(#sk7)" stroke="#5a6478" stroke-width="1.5"/>
+<circle cx="92" cy="215" r="8" fill="#f472b655" stroke="#f472b6" stroke-width="2.5"/>
+<path d="M106 202 L98 212" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M106 228 L98 218" stroke="#dbe4f0" stroke-width="4.5" stroke-linecap="round"/>
+</svg>`,
+};
+
+function renderAbaMedidas() {
+  const tab = document.getElementById('aba-medidas');
+  if (!tab) return;
+  if (!alunoAtivo) return;
+
+  const a = alunoAtivo;
+  if (!a.medidas) a.medidas = { dobras:{}, historico:[] };
+  const dobras = a.medidas.dobras || {};
+
+  const guiaHTML = DOBRAS_DEF.map(d => `
+    <div class="dobra-guia-card">
+      ${DOBRA_SVGS[d.id]}
+      <div class="dobra-guia-title">
+        <span class="dobra-guia-num" style="background:${d.cor}">${d.num}</span>
+        <span class="dobra-guia-label">${d.label}</span>
+      </div>
+    </div>`).join('');
+
+  const camposHTML = DOBRAS_DEF.map(d => `
+    <div class="dobra-field">
+      <label><span class="dobra-dot" style="background:${d.cor}"></span>${d.num}. ${d.label} (mm)</label>
+      <input type="number" id="dobra-${d.id}" placeholder="ex: 12" min="0" max="60" step="0.1" inputmode="decimal" value="${dobras[d.id]||''}" oninput="calcularComposicao()">
+    </div>`).join('');
+
+  tab.innerHTML = `
+    <div class="card">
+      <div class="card-title">Como Medir — Protocolo Jackson & Pollock (7 dobras)</div>
+      <p style="font-size:12px;color:var(--label);line-height:1.6;margin-bottom:14px">
+        Use o adipômetro para pinçar a dobra cutânea em cada um dos 7 pontos abaixo, sempre do lado direito do corpo. Pince a pele e o tecido adiposo (sem o músculo), e registre a medida em milímetros 2 segundos após soltar a pressão do aparelho.
+      </p>
+      <div class="dobras-guia-grid">${guiaHTML}</div>
+      <hr class="divider" style="margin:16px 0">
+      <div class="dobra-grid">${camposHTML}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dados para Cálculo</div>
+      <div class="form-grid">
+        <div><label class="flabel">Peso (kg)</label><input type="number" id="med-peso" placeholder="ex: 85" min="30" max="300" inputmode="decimal" value="${a.peso||''}" oninput="calcularComposicao()"></div>
+        <div><label class="flabel">Altura (cm)</label><input type="number" id="med-altura" placeholder="ex: 178" min="100" max="250" inputmode="decimal" value="${a.altura||''}" oninput="calcularComposicao()"></div>
+        <div><label class="flabel">Idade (anos)</label><input type="number" id="med-idade" placeholder="ex: 30" min="5" max="100" inputmode="decimal" value="${a.idade||''}" oninput="calcularComposicao()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Resultados</div>
+      <div id="composicao-resultado"><div class="empty"><div class="big">📏</div>Preencha as 7 dobras e os dados físicos para calcular</div></div>
+    </div>
+
+    <button class="btn-salvar" onclick="salvarMedidas()">💾 Salvar medidas de ${a.nome.split(' ')[0]}</button>
+
+    <div class="card" id="historico-card" style="display:${(a.medidas.historico&&a.medidas.historico.length)?'block':'none'}">
+      <div class="card-title">Histórico de Medições</div>
+      <div class="historico-medidas" id="historico-lista"></div>
+    </div>
+  `;
+
+  calcularComposicao();
+  renderHistoricoMedidas();
+}
+
+function calcularComposicao() {
+  const out = document.getElementById('composicao-resultado');
+  if (!out || !alunoAtivo) return;
+
+  const vals = {};
+  let preenchidas = 0;
+  DOBRAS_DEF.forEach(d => {
+    const v = parseFloat(document.getElementById('dobra-'+d.id)?.value);
+    vals[d.id] = v || 0;
+    if (v) preenchidas++;
+  });
+
+  const peso   = parseFloat(document.getElementById('med-peso')?.value);
+  const altura = parseFloat(document.getElementById('med-altura')?.value);
+  const idade  = parseFloat(document.getElementById('med-idade')?.value);
+
+  if (preenchidas < 7 || !peso || !altura || !idade) {
+    out.innerHTML = `<div class="empty"><div class="big">📏</div>Preencha as 7 dobras e os dados físicos para calcular (${preenchidas}/7 dobras preenchidas)</div>`;
+    return;
+  }
+
+  const soma = DOBRAS_DEF.reduce((s,d) => s + vals[d.id], 0);
+  const idadeUso = idade;
+
+  // Jackson & Pollock 7 dobras — densidade corporal
+  let db;
+  if (sexo === 'm') {
+    db = 1.112 - 0.00043499*soma + 0.00000055*soma*soma - 0.00028826*idadeUso;
+  } else {
+    db = 1.097 - 0.00046971*soma + 0.00000056*soma*soma - 0.00012828*idadeUso;
+  }
+
+  // Siri
+  let bf = ((4.95/db) - 4.50) * 100;
+  bf = Math.max(3, Math.min(60, bf));
+
+  const massaGorda = peso * (bf/100);
+  const massaMagra = peso - massaGorda;
+
+  const alturaM = altura/100;
+  const imc = peso / (alturaM*alturaM);
+
+  // Classificação IMC
+  let imcClass, imcCor;
+  if (imc < 18.5)      { imcClass='Abaixo do peso'; imcCor='#3b82f6'; }
+  else if (imc < 25)   { imcClass='Peso normal';    imcCor='#22c55e'; }
+  else if (imc < 30)   { imcClass='Sobrepeso';      imcCor='#eab308'; }
+  else if (imc < 35)   { imcClass='Obesidade I';    imcCor='#f97316'; }
+  else if (imc < 40)   { imcClass='Obesidade II';   imcCor='#ef4444'; }
+  else                 { imcClass='Obesidade III';  imcCor='#991b1b'; }
+
+  // Classificação % gordura (referência geral adulto)
+  let bfClass, bfCor;
+  if (sexo === 'm') {
+    if (bf < 6)        { bfClass='Essencial';      bfCor='#3b82f6'; }
+    else if (bf < 14)  { bfClass='Atlético';        bfCor='#22c55e'; }
+    else if (bf < 18)  { bfClass='Fitness';          bfCor='#22c55e'; }
+    else if (bf < 25)  { bfClass='Aceitável';        bfCor='#eab308'; }
+    else               { bfClass='Acima da média';   bfCor='#ef4444'; }
+  } else {
+    if (bf < 14)       { bfClass='Essencial';      bfCor='#3b82f6'; }
+    else if (bf < 21)  { bfClass='Atlético';        bfCor='#22c55e'; }
+    else if (bf < 25)  { bfClass='Fitness';          bfCor='#22c55e'; }
+    else if (bf < 32)  { bfClass='Aceitável';        bfCor='#eab308'; }
+    else               { bfClass='Acima da média';   bfCor='#ef4444'; }
+  }
+
+  // posição na barra IMC (escala 15-40)
+  const imcPct = Math.max(0,Math.min(100,((imc-15)/(40-15))*100));
+
+  out.innerHTML = `
+    <div class="bf-result-grid">
+      <div class="metric"><div class="metric-label">% Gordura</div><div class="metric-value" style="color:${bfCor}">${bf.toFixed(1)}%</div><div class="metric-unit">${bfClass}</div></div>
+      <div class="metric"><div class="metric-label">Massa Magra</div><div class="metric-value">${massaMagra.toFixed(1)}</div><div class="metric-unit">kg</div></div>
+      <div class="metric"><div class="metric-label">Massa Gorda</div><div class="metric-value">${massaGorda.toFixed(1)}</div><div class="metric-unit">kg</div></div>
+    </div>
+    <div class="bf-classif" style="background:${imcCor}22;color:${imcCor};border:1px solid ${imcCor}">
+      IMC ${imc.toFixed(1)} · ${imcClass}
+    </div>
+    <div class="imc-bar-wrap">
+      <div class="imc-bar-bg">
+        <div class="imc-bar-seg" style="width:14%;background:#3b82f6"></div>
+        <div class="imc-bar-seg" style="width:20%;background:#22c55e"></div>
+        <div class="imc-bar-seg" style="width:20%;background:#eab308"></div>
+        <div class="imc-bar-seg" style="width:20%;background:#f97316"></div>
+        <div class="imc-bar-seg" style="width:13%;background:#ef4444"></div>
+        <div class="imc-bar-seg" style="width:13%;background:#991b1b"></div>
+        <div class="imc-bar-marker" style="left:${imcPct}%"></div>
+      </div>
+      <div class="imc-bar-labels"><span>15</span><span>18.5</span><span>25</span><span>30</span><span>35</span><span>40+</span></div>
+    </div>
+    <div class="formula-box" style="margin-top:14px">Soma das 7 dobras: <span>${soma.toFixed(1)}mm</span> · Densidade corporal: <span>${db.toFixed(4)}</span> g/cm³ (Jackson &amp; Pollock 1978, fórmula de Siri)</div>
+  `;
+}
+
+async function salvarMedidas() {
+  if (!alunoAtivo) return;
+  const dobras = {};
+  DOBRAS_DEF.forEach(d => {
+    dobras[d.id] = parseFloat(document.getElementById('dobra-'+d.id)?.value) || 0;
+  });
+  const peso = document.getElementById('med-peso')?.value || '';
+  const altura = document.getElementById('med-altura')?.value || '';
+  const idade = document.getElementById('med-idade')?.value || '';
+
+  if (!alunoAtivo.medidas) alunoAtivo.medidas = { dobras:{}, historico:[] };
+  alunoAtivo.medidas.dobras = dobras;
+
+  const soma = DOBRAS_DEF.reduce((s,d) => s + (dobras[d.id]||0), 0);
+  let imc = null, bf = null;
+  if (peso && altura) {
+    const alturaM = parseFloat(altura)/100;
+    imc = (parseFloat(peso) / (alturaM*alturaM));
+  }
+  if (soma && idade) {
+    let db = sexo==='m'
+      ? 1.112 - 0.00043499*soma + 0.00000055*soma*soma - 0.00028826*parseFloat(idade)
+      : 1.097 - 0.00046971*soma + 0.00000056*soma*soma - 0.00012828*parseFloat(idade);
+    bf = ((4.95/db)-4.50)*100;
+  }
+
+  alunoAtivo.medidas.historico.unshift({
+    data: new Date().toISOString(),
+    soma: Math.round(soma*10)/10,
+    imc: imc ? Math.round(imc*10)/10 : null,
+    bf: bf ? Math.round(bf*10)/10 : null,
+    peso: peso || null
+  });
+  alunoAtivo.medidas.historico = alunoAtivo.medidas.historico.slice(0,20);
+
+  // também atualiza peso/altura/idade do perfil se vieram preenchidos aqui
+  if (peso) alunoAtivo.peso = peso;
+  if (altura) alunoAtivo.altura = altura;
+  if (idade) alunoAtivo.idade = idade;
+
+  const idx = alunos.findIndex(x=>x.id===alunoAtivo.id);
+  if (idx>-1) { alunos[idx]=alunoAtivo; }
+
+  renderHistoricoMedidas();
+  showToast(`Medidas de ${alunoAtivo.nome.split(' ')[0]} salvas!`);
+  await salvarStorage();
+}
+
+function renderHistoricoMedidas() {
+  const card = document.getElementById('historico-card');
+  const lista = document.getElementById('historico-lista');
+  if (!card || !lista || !alunoAtivo || !alunoAtivo.medidas) return;
+  const hist = alunoAtivo.medidas.historico || [];
+  if (!hist.length) { card.style.display='none'; return; }
+  card.style.display='block';
+  lista.innerHTML = hist.map(h => {
+    const dt = new Date(h.data).toLocaleDateString('pt-BR');
+    return `<div class="hist-row">
+      <span class="hist-data">${dt}</span>
+      <span class="hist-vals">
+        ${h.imc?`IMC <b>${h.imc}</b>`:''}
+        ${h.bf?`%G <b>${h.bf}%</b>`:''}
+        ${h.peso?`<b>${h.peso}kg</b>`:''}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+function fmt(n) { return Math.round(n).toLocaleString('pt-BR'); }
+
+// Determina Fase/Estratégia combinando o Objetivo escolhido com o déficit/superávit real da dieta montada
+function calcularFaseEstrategia(obj, diff) {
+  const OBJ_NOME = { ema:'Emagrecimento', man:'Manutenção', gan:'Ganho de Massa' };
+  const objNome = OBJ_NOME[obj] || 'Manutenção';
+
+  let fase, estrategia, tag, cor, alerta = null;
+
+  if (diff < -700) {
+    fase = 'Cutting Agressivo';
+    estrategia = 'Déficit acentuado para perda rápida de gordura, com risco maior de perda de massa magra.';
+    tag = 'CUTTING'; cor = '#3b82f6';
+    if (obj !== 'ema') alerta = `O objetivo selecionado é "${objNome}", mas a dieta está em forte déficit — revise o objetivo ou os alimentos lançados.`;
+  } else if (diff < -200) {
+    fase = 'Cutting Moderado';
+    estrategia = 'Déficit controlado, equilíbrio entre perda de gordura e preservação de massa muscular.';
+    tag = 'CUTTING'; cor = '#3b82f6';
+    if (obj !== 'ema') alerta = `O objetivo selecionado é "${objNome}", mas a dieta está em déficit — revise o objetivo ou os alimentos lançados.`;
+  } else if (diff <= 200) {
+    fase = 'Manutenção';
+    estrategia = 'Calorias próximas ao gasto total — foco em manter peso e composição corporal estável.';
+    tag = 'MANUTENÇÃO'; cor = '#22c55e';
+    if (obj === 'ema') alerta = `O objetivo é "Emagrecimento", mas a dieta está em equilíbrio calórico — não haverá perda de peso relevante.`;
+    if (obj === 'gan') alerta = `O objetivo é "Ganho de Massa", mas a dieta está em equilíbrio — o ganho será mínimo ou nulo.`;
+  } else if (diff <= 600) {
+    fase = 'Bulking Limpo';
+    estrategia = 'Superávit moderado priorizando ganho de massa muscular com mínimo acúmulo de gordura.';
+    tag = 'BULKING'; cor = '#475569';
+    if (obj !== 'gan') alerta = `O objetivo selecionado é "${objNome}", mas a dieta está em superávit — revise o objetivo ou os alimentos lançados.`;
+  } else {
+    fase = 'Bulking Agressivo';
+    estrategia = 'Superávit alto, ganho de peso acelerado com maior proporção de gordura corporal.';
+    tag = 'BULKING'; cor = '#ef4444';
+    if (obj !== 'gan') alerta = `O objetivo selecionado é "${objNome}", mas a dieta está em superávit alto — revise o objetivo ou os alimentos lançados.`;
+  }
+
+  return { fase, estrategia, tag, cor, objNome, alerta };
+}
+
+function calcular() {
+  const area=document.getElementById('results-area');
+  if(!area) return;
+  const r=calcularTMB();
+  if(!r) { area.innerHTML=`<div class="empty"><div class="big">🔥</div>Preencha os dados físicos para calcular</div>`; return; }
+  const {tmb,get,peso,naf}=r;
+
+  let meta,metaLabel,metaColor,metaDelta;
+  if(obj==='ema')      {meta=get-500;metaLabel='Meta Emagrecer';metaColor='#3b82f6';metaDelta='−500 kcal';}
+  else if(obj==='man') {meta=get;    metaLabel='Meta Manter';   metaColor='#22c55e';metaDelta='= GET';}
+  else                 {meta=get+300;metaLabel='Meta Massa';    metaColor='#475569';metaDelta='+300 kcal';}
+
+  const protG=Math.round(peso*(obj==='gan'?2.2:1.8));
+  const gordG=Math.round((meta*.25)/9);
+  const carbG=Math.round((meta-(protG*4)-(gordG*9))/4);
+  const tot=(protG*4)+(carbG*4)+(gordG*9);
+  const protPct=Math.round((protG*4/tot)*100);
+  const carbPct=Math.round((carbG*4/tot)*100);
+  const gordPct=100-protPct-carbPct;
+
+  const formula=sexo==='m'
+    ?`TMB = 66,47 + (<span>13,75×${r.peso}</span>) + (<span>5,0×${r.altura}</span>) − (<span>6,76×${r.idade}</span>) = <span>${fmt(tmb)} kcal</span>`
+    :`TMB = 655,1 + (<span>9,56×${r.peso}</span>) + (<span>1,85×${r.altura}</span>) − (<span>4,68×${r.idade}</span>) = <span>${fmt(tmb)} kcal</span>`;
+
+  area.innerHTML=`
+    <div class="result-grid">
+      <div class="metric"><div class="metric-label">TMB</div><div class="metric-value">${fmt(tmb)}</div><div class="metric-unit">kcal / dia</div></div>
+      <div class="metric"><div class="metric-label">GET (×${naf})</div><div class="metric-value">${fmt(get)}</div><div class="metric-unit">kcal / dia</div></div>
+      <div class="metric" style="border-color:${metaColor};background:${metaColor}18">
+        <div class="metric-label">${metaLabel}</div><div class="metric-value" style="color:${metaColor}">${fmt(meta)}</div><div class="metric-unit">${metaDelta}</div>
+      </div>
+    </div>
+    <div class="card-title" style="margin-bottom:10px">Distribuição de Macros</div>
+    <div class="macro-bars">
+      <div class="macro-row"><div class="macro-name" style="color:var(--accent)">Proteína</div><div class="macro-bar-bg"><div class="macro-bar-fill prot" style="width:${protPct}%"></div></div><div class="macro-val">${protG}g <span class="macro-pct">${protPct}%</span></div></div>
+      <div class="macro-row"><div class="macro-name" style="color:var(--blue)">Carboidrato</div><div class="macro-bar-bg"><div class="macro-bar-fill carb" style="width:${carbPct}%"></div></div><div class="macro-val">${carbG}g <span class="macro-pct">${carbPct}%</span></div></div>
+      <div class="macro-row"><div class="macro-name" style="color:var(--purple)">Gordura</div><div class="macro-bar-bg"><div class="macro-bar-fill gord" style="width:${gordPct}%"></div></div><div class="macro-val">${gordG}g <span class="macro-pct">${gordPct}%</span></div></div>
+    </div>
+    <div class="formula-box" style="margin-top:14px">${formula}</div>`;
+}
+
+async function salvarAluno() {
+  if(!alunoAtivo) return;
+  const idx=alunos.findIndex(a=>a.id===alunoAtivo.id);
+  if(idx===-1) return;
+  alunos[idx]={...alunos[idx], sexo, atv, obj,
+    peso:document.getElementById('peso')?.value||'',
+    altura:document.getElementById('altura')?.value||'',
+    idade:document.getElementById('idade')?.value||'',
+    ultimaAtt:new Date().toISOString()
+  };
+  alunoAtivo=alunos[idx];
+  renderAlunos();
+  showToast(`Dados de ${alunoAtivo.nome.split(' ')[0]} salvos!`);
+  await salvarStorage();
+}
+
+// ═══════════════════════════════════════════════════════════
+// ABA DIETA
+// ═══════════════════════════════════════════════════════════
+function getGet() {
+  const r=calcularTMB();
+  if(!r) return null;
+  return r.get;
+}
+
+function totalDieta() {
+  if(!alunoAtivo||!alunoAtivo.dieta) return {kcal:0,prot:0,carb:0,gord:0};
+  let kcal=0,prot=0,carb=0,gord=0;
+  alunoAtivo.dieta.refeicoes.forEach(r=> r.alimentos.forEach(al=>{
+    kcal+=al.kcal||0; prot+=al.prot||0; carb+=al.carb||0; gord+=al.gord||0;
+  }));
+  return {kcal:Math.round(kcal),prot:Math.round(prot),carb:Math.round(carb),gord:Math.round(gord)};
+}
+
+function renderAbaDieta() {
+  const tab=document.getElementById('aba-dieta');
+  if(!tab) return;
+  if(!alunoAtivo) return;
+
+  // normaliza refeições antigas sem campo categoria (compatibilidade)
+  if (alunoAtivo.dieta && alunoAtivo.dieta.refeicoes) {
+    alunoAtivo.dieta.refeicoes.forEach(r => { if (!r.categoria) r.categoria = CATEGORIA_PADRAO_POR_NOME[r.nome] || 'outros'; });
+  }
+
+  const totais=totalDieta();
+  const getVal=getGet();
+
+  // Deficit calc
+  let deficitHTML='';
+  if(getVal) {
+    const diff=Math.round(totais.kcal - getVal);
+    const absDiff=Math.abs(diff);
+    let cor,verdict,verClass;
+    if(diff < -700)      { cor='#3b82f6'; verdict=`Déficit agressivo — perda rápida`; verClass='verdict-perda'; }
+    else if(diff < -200) { cor='#3b82f6'; verdict=`Déficit moderado — perda de peso`; verClass='verdict-perda'; }
+    else if(diff <= 200) { cor='#22c55e'; verdict=`Equilíbrio — manutenção do peso`;  verClass='verdict-neutro'; }
+    else if(diff <= 600) { cor='#475569'; verdict=`Superávit moderado — ganho de massa`; verClass='verdict-ganho'; }
+    else                 { cor='#ef4444'; verdict=`Superávit excessivo — risco de gordura`; verClass='verdict-alerta'; }
+
+    const sign = diff>=0?'+':'';
+    // barra: 0 = equilíbrio, esquerda = déficit, direita = superávit
+    const maxBar=1200;
+    const pct=Math.min(Math.abs(diff)/maxBar*100,100);
+    const barColor = diff<-200?'var(--blue)': diff<=200?'var(--green)': diff<=600?'var(--accent)':'var(--red)';
+
+    // projeção semanal/mensal (7700 kcal = 1 kg gordura)
+    const diffSemana=diff*7;
+    const kgSemana=(diffSemana/7700).toFixed(2);
+    const kgMes=(diff*30/7700).toFixed(1);
+    const kgMes3=((diff*90/7700)).toFixed(1);
+    const sinalKg=diff>=0?'+':'';
+
+    deficitHTML=`
+    <div class="card deficit-card" style="border-color:${cor}40">
+      <div class="eyebrow" style="color:${cor};font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em">Balanço Calórico Diário</div>
+      <div class="deficit-number" style="color:${cor}">${sign}${fmt(diff)}</div>
+      <div class="deficit-label">kcal em relação ao GET (${fmt(getVal)} kcal)</div>
+      <div class="deficit-verdict ${verClass}">${verdict}</div>
+      <div class="caloric-bar-wrap">
+        <div class="caloric-bar-labels">
+          <span>Déficit máx</span>
+          <span>Equilíbrio</span>
+          <span>Superávit máx</span>
+        </div>
+        <div class="caloric-bar-bg">
+          <div class="caloric-bar-fill" style="width:${diff<0?0:50+pct/2}%;background:${barColor};${diff>=0?'':'margin-left:'+(50-pct/2)+'%;width:'+pct/2+'%'}"></div>
+          <div class="caloric-bar-marker" style="left:50%"></div>
+        </div>
+      </div>
+    </div>
+    ${(() => {
+      const fe = calcularFaseEstrategia(obj, diff);
+      return `
+      <div class="fase-card" style="border-color:${fe.cor}50">
+        <div class="fase-header">
+          <span class="fase-tag" style="background:${fe.cor}25;color:${fe.cor};border:1px solid ${fe.cor}">${fe.tag}</span>
+          <span class="fase-nome" style="color:${fe.cor}">${fe.fase}</span>
+        </div>
+        <div class="fase-estrategia">${fe.estrategia}</div>
+        <div class="fase-objetivo-row">🎯 Objetivo cadastrado: <b>${fe.objNome}</b></div>
+        ${fe.alerta ? `<div class="fase-alerta"><span class="icon">⚠️</span><span>${fe.alerta}</span></div>` : ''}
+      </div>`;
+    })()}
+    <div class="card">
+      <div class="card-title">Projeção de Peso</div>
+      <div class="proj-grid">
+        <div class="proj-item">
+          <div class="proj-label">Por semana</div>
+          <div class="proj-value" style="color:${cor}">${sinalKg}${kgSemana} kg</div>
+          <div class="proj-sub">${sinalKg}${fmt(diffSemana)} kcal/sem</div>
+        </div>
+        <div class="proj-item">
+          <div class="proj-label">Em 1 mês</div>
+          <div class="proj-value" style="color:${cor}">${sinalKg}${kgMes} kg</div>
+          <div class="proj-sub">referência estimada</div>
+        </div>
+        <div class="proj-item">
+          <div class="proj-label">Em 3 meses</div>
+          <div class="proj-value" style="color:${cor}">${sinalKg}${kgMes3} kg</div>
+          <div class="proj-sub">referência estimada</div>
+        </div>
+      </div>
+    </div>`;
+  } else {
+    deficitHTML=`<div class="card" style="text-align:center;padding:20px;color:var(--muted);font-size:13px">
+      ⚠️ Preencha os dados físicos na aba <strong style="color:var(--text)">Gasto Energético</strong> para ver o balanço calórico.
+    </div>`;
+  }
+
+  // totais
+  const totaisHTML=`
+    <div class="card">
+      <div class="card-title">Total da Dieta Planejada</div>
+      <div class="diet-totals">
+        <div class="diet-total-item"><div class="diet-total-label">Calorias</div><div class="diet-total-value" style="color:var(--accent)">${fmt(totais.kcal)}<span style="font-size:11px;color:var(--muted)"> kcal</span></div></div>
+        <div class="diet-total-item"><div class="diet-total-label">Proteína</div><div class="diet-total-value" style="color:var(--accent)">${totais.prot}<span style="font-size:11px;color:var(--muted)">g</span></div></div>
+        <div class="diet-total-item"><div class="diet-total-label">Carboidrato</div><div class="diet-total-value" style="color:var(--blue)">${totais.carb}<span style="font-size:11px;color:var(--muted)">g</span></div></div>
+        <div class="diet-total-item"><div class="diet-total-label">Gordura</div><div class="diet-total-value" style="color:var(--purple)">${totais.gord}<span style="font-size:11px;color:var(--muted)">g</span></div></div>
+      </div>
+    </div>`;
+
+  // refeições
+  const refeicoes=alunoAtivo.dieta.refeicoes;
+  const refeicoesVisiveis = categoriaFiltro==='todas' ? refeicoes.map((r,i)=>i) : refeicoes.map((r,i)=>i).filter(i=>refeicoes[i].categoria===categoriaFiltro);
+
+  const refHTML=refeicoesVisiveis.map((ri)=>{
+    const ref = refeicoes[ri];
+    const pendentes = pendentesPorRefeicao[ri] || [];
+    const kcalConfirmado = ref.alimentos.reduce((s,al)=>s+(al.kcal||0),0);
+    const kcalPendente = pendentes.reduce((s,al)=>s+(al.kcal||0),0);
+    const refKcal = kcalConfirmado + kcalPendente;
+    const ci = catInfo(ref.categoria);
+
+    const alItems=ref.alimentos.map((al,ai)=>`
+      <div class="alimento-row">
+        <div class="al-nome">${al.nome}</div>
+        <div class="al-macro">P:${al.prot}g C:${al.carb}g G:${al.gord}g</div>
+        <div class="al-kcal">${al.kcal} kcal</div>
+        <div class="al-actions">
+          <button class="btn-edit-al" onclick="editarAlimento(${ri},${ai})" title="Editar / trocar alimento">✏️</button>
+          <button class="btn-remove-al" onclick="removerAlimento(${ri},${ai})" title="Remover">✕</button>
+        </div>
+      </div>`).join('');
+
+    const pendItems=pendentes.map((al,pi)=>`
+      <div class="alimento-row pendente">
+        <span class="pendente-tag">Novo</span>
+        <div class="al-nome">${al.nome}</div>
+        <div class="al-macro">P:${al.prot}g C:${al.carb}g G:${al.gord}g</div>
+        <div class="al-kcal">${al.kcal} kcal</div>
+        <div class="al-actions">
+          <button class="btn-remove-al" onclick="removerPendente(${ri},${pi})" title="Remover">✕</button>
+        </div>
+      </div>`).join('');
+
+    const avisoSalvar = pendentes.length ? `
+      <div class="pendentes-aviso">
+        <span>📝 ${pendentes.length} alimento${pendentes.length>1?'s':''} aguardando confirmação</span>
+        <button class="btn-salvar-refeicao" onclick="salvarRefeicao(${ri})">Salvar refeição</button>
+      </div>` : '';
+
+    return `
+      <div class="card" style="padding:14px">
+        <div class="refeicao-header" onclick="toggleRef(${ri})">
+          <span class="cat-badge">${ci.emoji} ${ci.label}</span>
+          <div class="refeicao-title">${ref.nome}</div>
+          <div class="refeicao-kcal">${refKcal>0?fmt(refKcal)+' kcal':''}</div>
+          <button class="btn-add-alimento-header" onclick="event.stopPropagation();abrirBuscaRefeicao(${ri})" title="Adicionar alimento">+ Alimento</button>
+          <button class="btn-remove-al" onclick="event.stopPropagation();removerRefeicao(${ri})" title="Excluir refeição">🗑️</button>
+          <div class="refeicao-chevron" id="chev-${ri}">▼</div>
+        </div>
+        <div class="refeicao-body" id="ref-body-${ri}">
+          ${alItems||''}
+          ${pendItems}
+          ${(!alItems && !pendItems) ? '<div style="font-size:12px;color:var(--muted);padding:8px 0">Nenhum alimento adicionado ainda.</div>' : ''}
+          ${avisoSalvar}
+          <hr class="divider" style="margin:10px 0">
+          <div class="add-alimento-wrap">
+            ${editandoIndex[ri]!=null ? `
+            <div class="pendentes-aviso" style="border-color:var(--blue)">
+              <span>✏️ Editando alimento — escolha o substituto abaixo</span>
+              <button class="btn-salvar-refeicao" style="background:var(--blue)" onclick="cancelarEdicao(${ri})">Cancelar</button>
+            </div>` : ''}
+            <label class="flabel" style="font-size:10px">${editandoIndex[ri]!=null ? 'Buscar alimento substituto' : 'Buscar alimento na base'}</label>
+            <div class="busca-alimento-row">
+              <input type="text" class="busca-alimento-input" id="busca-al-${ri}" placeholder="Ex: frango, arroz, banana..." autocomplete="off" oninput="buscarAlimento(${ri})" onfocus="buscarAlimento(${ri})">
+            </div>
+            <div class="autocomplete-list" id="ac-list-${ri}"></div>
+            <div class="selecionado-box" id="sel-box-${ri}">
+              <div class="sel-nome-row">
+                <div><div class="sel-nome" id="sel-nome-${ri}"></div><div class="sel-base" id="sel-base-${ri}"></div></div>
+                <button class="btn-remove-al" onclick="limparSelecao(${ri})" title="Trocar alimento">✕</button>
+              </div>
+              <div class="qty-unit-row">
+                <div><label class="flabel" style="font-size:10px">Quantidade</label><input type="number" id="qty-${ri}" placeholder="100" min="0" step="any" inputmode="decimal" oninput="atualizarPreview(${ri})"></div>
+                <div>
+                  <label class="flabel" style="font-size:10px">Unidade</label>
+                  <div class="unit-select" id="unit-select-${ri}">
+                    <button class="unit-btn" data-u="g"  onclick="setUnidade(${ri},'g')">G</button>
+                    <button class="unit-btn" data-u="kg" onclick="setUnidade(${ri},'kg')">KG</button>
+                    <button class="unit-btn" data-u="ml" onclick="setUnidade(${ri},'ml')">ML</button>
+                    <button class="unit-btn" data-u="l"  onclick="setUnidade(${ri},'l')">LT</button>
+                    <button class="unit-btn" data-u="un" onclick="setUnidade(${ri},'un')">UN</button>
+                  </div>
+                </div>
+              </div>
+              <div class="preview-macro" id="preview-${ri}"></div>
+              <button class="btn-add-al" onclick="confirmarAdicionarAlimento(${ri})">${editandoIndex[ri]!=null ? '✓ Confirmar troca' : '+ Adicionar à lista'}</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const filtrosHTML = `
+    <button class="cat-filtro-btn ${categoriaFiltro==='todas'?'active':''}" onclick="filtrarCategoria('todas')">Todas</button>
+    ${CATEGORIAS_REFEICAO.map(c=>`<button class="cat-filtro-btn ${categoriaFiltro===c.id?'active':''}" onclick="filtrarCategoria('${c.id}')">${c.emoji} ${c.label}</button>`).join('')}
+  `;
+
+  const refeicoesVaziaMsg = !refeicoesVisiveis.length ? `<div class="card" style="text-align:center;padding:24px;color:var(--muted);font-size:13px">Nenhuma refeição nessa categoria ainda. Use "+ Adicionar" para criar uma.</div>` : '';
+
+  tab.innerHTML = totaisHTML + deficitHTML + `
+    <div class="card">
+      <div class="refeicoes-header-row">
+        <div class="card-title">🍽️ Refeições</div>
+        <button class="btn-add-refeicao" onclick="abrirModalRefeicao()">+ Adicionar</button>
+      </div>
+      <div class="cat-filtros">${filtrosHTML}</div>
+    </div>
+    ${refeicoesVaziaMsg}
+    ${refHTML}
+    <button class="btn-salvar" onclick="salvarDieta()">💾 Salvar dieta de ${alunoAtivo.nome.split(' ')[0]}</button>`;
+}
+
+function filtrarCategoria(catId) {
+  categoriaFiltro = catId;
+  renderAbaDieta();
+}
+
+function removerRefeicao(ri) {
+  if (!confirm('Excluir esta refeição e todos os alimentos lançados nela?')) return;
+  alunoAtivo.dieta.refeicoes.splice(ri,1);
+  delete pendentesPorRefeicao[ri];
+  delete editandoIndex[ri];
+  const idx=alunos.findIndex(a=>a.id===alunoAtivo.id);
+  if(idx>-1){alunos[idx]=alunoAtivo;salvarStorage();}
+  renderAbaDieta();
+}
+
+function toggleRef(ri) {
+  const body=document.getElementById('ref-body-'+ri);
+  const chev=document.getElementById('chev-'+ri);
+  if(body.classList.contains('open')){body.classList.remove('open');chev.style.transform='';}
+  else{body.classList.add('open');chev.style.transform='rotate(180deg)';}
+}
+
+function abrirBuscaRefeicao(ri) {
+  const body=document.getElementById('ref-body-'+ri);
+  const chev=document.getElementById('chev-'+ri);
+  if(!body.classList.contains('open')){body.classList.add('open');chev.style.transform='rotate(180deg)';}
+  setTimeout(()=>{
+    const input=document.getElementById('busca-al-'+ri);
+    if(input){input.focus();input.scrollIntoView({behavior:'smooth',block:'center'});}
+  },50);
+}
+
+// ── BUSCA DE ALIMENTOS ──────────────────────────────────────
+function buscarAlimento(ri) {
+  const q = document.getElementById('busca-al-'+ri).value.trim().toLowerCase();
+  const list = document.getElementById('ac-list-'+ri);
+  if (!q) { list.classList.remove('show'); list.innerHTML=''; return; }
+
+  const resultados = BASE_ALIMENTOS.filter(a => a.nome.toLowerCase().includes(q)).slice(0,12);
+
+  if (!resultados.length) {
+    list.innerHTML = `<div class="autocomplete-empty">Nenhum alimento encontrado.<br>Você pode lançar manualmente abaixo.</div>`;
+    list.classList.add('show');
+    return;
+  }
+
+  list.innerHTML = resultados.map((a,i) => `
+    <div class="autocomplete-item" onclick='selecionarAlimento(${ri}, ${i})'>
+      <span class="ac-nome">${a.nome}</span>
+      <span class="ac-cat">${a.cat}</span>
+    </div>`).join('');
+  list.dataset.resultados = JSON.stringify(resultados);
+  list.classList.add('show');
+}
+
+function selecionarAlimento(ri, idx) {
+  const list = document.getElementById('ac-list-'+ri);
+  const resultados = JSON.parse(list.dataset.resultados || '[]');
+  const item = resultados[idx];
+  if (!item) return;
+
+  selecaoAlimento[ri] = { item, unidade: item.un };
+
+  list.classList.remove('show');
+  document.getElementById('busca-al-'+ri).value = '';
+
+  const base = item.un==='un' ? 'por unidade' : `por 100${item.un}`;
+  document.getElementById('sel-nome-'+ri).textContent = item.nome;
+  document.getElementById('sel-base-'+ri).textContent = `${item.kcal} kcal ${base} · P:${item.prot}g C:${item.carb}g G:${item.gord}g`;
+  document.getElementById('sel-box-'+ri).classList.add('show');
+
+  // configurar unidades disponíveis
+  const unitSelect = document.getElementById('unit-select-'+ri);
+  const btns = unitSelect.querySelectorAll('.unit-btn');
+  btns.forEach(b => {
+    const u = b.dataset.u;
+    let permitido;
+    if (item.un === 'un') permitido = (u==='un');
+    else if (item.un === 'g') permitido = (u==='g' || u==='kg');
+    else if (item.un === 'ml') permitido = (u==='ml' || u==='l');
+    b.disabled = !permitido;
+    b.classList.toggle('active', permitido && (u===item.un || (item.un==='g'&&u==='g') || (item.un==='ml'&&u==='ml')));
+  });
+  selecaoAlimento[ri].unidade = item.un;
+
+  document.getElementById('qty-'+ri).value = item.un==='un' ? 1 : 100;
+  atualizarPreview(ri);
+  setTimeout(()=>document.getElementById('qty-'+ri).focus(),50);
+}
+
+function setUnidade(ri, unidade) {
+  const sel = selecaoAlimento[ri];
+  if (!sel) return;
+  const btn = document.querySelector(`#unit-select-${ri} .unit-btn[data-u="${unidade}"]`);
+  if (btn && btn.disabled) return;
+  sel.unidade = unidade;
+  document.querySelectorAll(`#unit-select-${ri} .unit-btn`).forEach(b => b.classList.toggle('active', b.dataset.u===unidade));
+  atualizarPreview(ri);
+}
+
+function limparSelecao(ri) {
+  delete selecaoAlimento[ri];
+  document.getElementById('sel-box-'+ri).classList.remove('show');
+  document.getElementById('busca-al-'+ri).value='';
+  document.getElementById('busca-al-'+ri).focus();
+}
+
+// converte qty+unidade escolhida para fator relativo à base do item (100g/100ml/1un)
+function calcularMacros(item, qty, unidade) {
+  let qtyEmBase; // quantidade equivalente na unidade base do alimento
+  if (item.un === 'un') {
+    qtyEmBase = qty; // sempre em unidades
+  } else if (item.un === 'g') {
+    qtyEmBase = unidade==='kg' ? qty*1000 : qty; // normaliza para g
+  } else if (item.un === 'ml') {
+    qtyEmBase = unidade==='l' ? qty*1000 : qty; // normaliza para ml
+  }
+  const fator = item.un==='un' ? qtyEmBase : qtyEmBase/100;
+  return {
+    kcal: Math.round(item.kcal*fator*10)/10,
+    prot: Math.round(item.prot*fator*10)/10,
+    carb: Math.round(item.carb*fator*10)/10,
+    gord: Math.round(item.gord*fator*10)/10,
+  };
+}
+
+function atualizarPreview(ri) {
+  const sel = selecaoAlimento[ri];
+  if (!sel) return;
+  const qty = parseFloat(document.getElementById('qty-'+ri).value) || 0;
+  const m = calcularMacros(sel.item, qty, sel.unidade);
+  document.getElementById('preview-'+ri).innerHTML =
+    `<span><b>${m.kcal}</b> kcal</span><span>P: <b>${m.prot}</b>g</span><span>C: <b>${m.carb}</b>g</span><span>G: <b>${m.gord}</b>g</span>`;
+}
+
+function confirmarAdicionarAlimento(ri) {
+  const sel = selecaoAlimento[ri];
+  if (!sel) return;
+  const qty = parseFloat(document.getElementById('qty-'+ri).value);
+  if (!qty || qty <= 0) { document.getElementById('qty-'+ri).focus(); return; }
+
+  const m = calcularMacros(sel.item, qty, sel.unidade);
+  const qtyLabel = `${qty}${sel.unidade}`;
+  const novoItem = {
+    nome: `${sel.item.nome} (${qtyLabel})`,
+    kcal: m.kcal, prot: m.prot, carb: m.carb, gord: m.gord
+  };
+
+  if(!alunoAtivo.dieta) alunoAtivo.dieta={refeicoes:refeicoesPadraoComCategoria()};
+
+  if (editandoIndex[ri] != null) {
+    // edição: substitui diretamente o item já confirmado (troca completa)
+    alunoAtivo.dieta.refeicoes[ri].alimentos[editandoIndex[ri]] = novoItem;
+    const idx=alunos.findIndex(a=>a.id===alunoAtivo.id);
+    if(idx>-1){alunos[idx]=alunoAtivo;salvarStorage();}
+    delete editandoIndex[ri];
+    showToast('Alimento atualizado!');
+  } else {
+    // fluxo normal: vai para a lista de pendentes (rascunho), só confirma na lista definitiva ao "Salvar refeição"
+    if (!pendentesPorRefeicao[ri]) pendentesPorRefeicao[ri] = [];
+    pendentesPorRefeicao[ri].push(novoItem);
+  }
+
+  delete selecaoAlimento[ri];
+  renderAbaDieta();
+  setTimeout(()=>{
+    const b=document.getElementById('ref-body-'+ri);
+    const c=document.getElementById('chev-'+ri);
+    if(b){b.classList.add('open');if(c)c.style.transform='rotate(180deg)';}
+  },10);
+}
+
+function salvarRefeicao(ri) {
+  const pendentes = pendentesPorRefeicao[ri] || [];
+  if (!pendentes.length) return;
+  if(!alunoAtivo.dieta) alunoAtivo.dieta={refeicoes:refeicoesPadraoComCategoria()};
+  alunoAtivo.dieta.refeicoes[ri].alimentos.push(...pendentes);
+  pendentesPorRefeicao[ri] = [];
+
+  const idx=alunos.findIndex(a=>a.id===alunoAtivo.id);
+  if(idx>-1){alunos[idx]=alunoAtivo;salvarStorage();}
+
+  renderAbaDieta();
+  setTimeout(()=>{
+    const b=document.getElementById('ref-body-'+ri);
+    const c=document.getElementById('chev-'+ri);
+    if(b){b.classList.add('open');if(c)c.style.transform='rotate(180deg)';}
+  },10);
+  showToast(`Refeição salva!`);
+}
+
+function removerPendente(ri, pi) {
+  if (!pendentesPorRefeicao[ri]) return;
+  pendentesPorRefeicao[ri].splice(pi,1);
+  renderAbaDieta();
+  setTimeout(()=>{
+    const b=document.getElementById('ref-body-'+ri);
+    const c=document.getElementById('chev-'+ri);
+    if(b){b.classList.add('open');if(c)c.style.transform='rotate(180deg)';}
+  },10);
+}
+
+function editarAlimento(ri, ai) {
+  editandoIndex[ri] = ai;
+  delete selecaoAlimento[ri];
+  renderAbaDieta();
+  setTimeout(()=>{
+    const b=document.getElementById('ref-body-'+ri);
+    const c=document.getElementById('chev-'+ri);
+    if(b){b.classList.add('open');if(c)c.style.transform='rotate(180deg)';}
+    const input=document.getElementById('busca-al-'+ri);
+    if(input){input.focus();input.scrollIntoView({behavior:'smooth',block:'center'});}
+  },10);
+}
+
+function cancelarEdicao(ri) {
+  delete editandoIndex[ri];
+  delete selecaoAlimento[ri];
+  renderAbaDieta();
+  setTimeout(()=>{
+    const b=document.getElementById('ref-body-'+ri);
+    const c=document.getElementById('chev-'+ri);
+    if(b){b.classList.add('open');if(c)c.style.transform='rotate(180deg)';}
+  },10);
+}
+
+// fecha autocomplete ao clicar fora
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.autocomplete-list.show').forEach(list => {
+    if (!list.parentElement.contains(e.target)) list.classList.remove('show');
+  });
+});
+
+function removerAlimento(ri,ai) {
+  alunoAtivo.dieta.refeicoes[ri].alimentos.splice(ai,1);
+  const idx=alunos.findIndex(a=>a.id===alunoAtivo.id);
+  if(idx>-1){alunos[idx]=alunoAtivo;salvarStorage();}
+  renderAbaDieta();
+}
+
+function salvarDieta() {
+  const idx=alunos.findIndex(a=>a.id===alunoAtivo.id);
+  if(idx>-1){alunos[idx]=alunoAtivo;salvarStorage();}
+  showToast(`Dieta de ${alunoAtivo.nome.split(' ')[0]} salva!`);
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+(async function init() {
+  await carregarStorage();
+  renderAlunos();
+})();
+</script>
+</body>
+</html>
